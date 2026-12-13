@@ -654,7 +654,6 @@ body.immersive .study-status{display:none}
 #mapTools button,#liveTools button{border-radius:6px;min-height:36px;padding:4px 10px;white-space:nowrap}
 #mapPhoto,#pins,#quality{background:var(--panel);color:var(--text);border:1px solid var(--stroke)}
 #liveTools button[aria-pressed=true]{color:#10251f;background:var(--accent);border-color:var(--accent)}
-#quality{min-width:8em;font-variant-numeric:tabular-nums}
 #rail.stations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
 #rail.stations button{display:flex;gap:3px;flex-direction:column;align-items:flex-start;justify-content:center;font:12px var(--mono);letter-spacing:.02em;min-height:48px;padding:6px 9px;background-color:#eaffff06}
 #rail.stations button[aria-current=true]{background:#433527;color:#ffce96;border-color:#ffca94}
@@ -683,7 +682,6 @@ body.immersive .study-status{display:none}
  #viewer #picture.live.overview{height:clamp(270px,85vw,49svh)}
 }
 @media(max-width:365px){
- #quality{min-width:7.25em}
  #home3 svg{display:none}
 }
 
@@ -699,7 +697,6 @@ header .bar nav{gap:clamp(14px,2.1vw,32px)}
 .study-status p{max-width:96em}
 #plateNote{font-size:13px;margin:8px 0 12px}
 :lang(en) #viewer .categories button{font-size:13px}
-:lang(en) #liveTools #quality{min-width:10em}
 :lang(en) #liveTools{gap:6px}
 :lang(en) #rail.stations button{min-height:51px}
 :lang(en) .time,:lang(en) .chapter,:lang(en) #caption,:lang(en) #specimen{letter-spacing:0}
@@ -732,7 +729,6 @@ header .bar nav{gap:clamp(14px,2.1vw,32px)}
  :lang(en) #caption{font-size:17px;line-height:1.24}
  :lang(en) #live{padding:7px 10px;font-size:13px}
  :lang(en) #liveTools button,:lang(en) #mapTools button{padding-inline:6px;font-size:12px}
- :lang(en) #liveTools #quality{min-width:8.9em}
  :lang(en) #mapTools{gap:6px}
  :lang(en) .footline{font-size:10px;gap:6px}
  :lang(en) .channel{gap:4px;padding-inline:6px}

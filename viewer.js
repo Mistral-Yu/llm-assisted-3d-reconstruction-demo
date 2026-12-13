@@ -68,7 +68,7 @@ const stations=["6487", "6489", "6490", "6491", "6492", "6493", "6494", "6495", 
 const inMap=()=>series==='map'||series==='tour';
 const ids=()=>inMap()?stations:series==='free'?views3D:data.shot,current=()=>ids().indexOf(key);
 const name=k=>stations.includes(k)?'DSC_'+k:'CAM '+k;
-const path=(role,k)=>'media/'+role+'/'+k+'.webp';
+const path=(role,k)=>'media/'+role+'/'+k+'.webp'+(role==='three'||role==='thumb'&&!/^\d+$/.test(k)?'?v=f0fcf893':'');
 const subjects=()=>[left.value,right.value];
 function statusLine(s){status.textContent=s;status.hidden=!s}
 function remember(){
@@ -222,7 +222,7 @@ function showFailure(msg){
 function getViewer(){
  if(loader)return loader;
  loader=new Promise((resolve,reject)=>{
-  const s=document.createElement('script');s.src='room.js';
+  const s=document.createElement('script');s.src='room.js?v=f0fcf893';
   s.onload=()=>window.KickerScene?resolve(window.KickerScene):reject(Error('viewer'));s.onerror=()=>reject(Error('load'));
   document.head.appendChild(s);
  }).then(v=>v.start(canvas,msg=>{reported=msg;showFailure(t(212))})).then(async v=>{
@@ -350,13 +350,10 @@ quality.onclick=async()=>{
  const on=quality.getAttribute('aria-pressed')!=='true';
  if(!model){quality.setAttribute('aria-pressed',String(on));return}
  quality.disabled=true;
- try{await model.quality(on);quality.setAttribute('aria-pressed',String(on));quality.textContent=t(26)}
+ try{await model.quality(on);quality.setAttribute('aria-pressed',String(on))}
  catch{statusLine(t(215))}
  finally{quality.disabled=false}
 };
-canvas.addEventListener('samples',({detail:[i,n]})=>{
- quality.textContent=i===n?t(216):i===0?t(26):t(217)+Math.round(100*i/n)+'%';
-});
 $('live').onclick=()=>{if(inMap()){select(key,series==='map'?'tour':'map');return}if(mode==='live')select(shot,prior);else select(shot,'live')};
 const joystick=$('stick'),knob=$('knob'),lift=$('lift');
 let axisX=0,axisZ=0,heightY=0,stickID=null,riseID=null;
@@ -650,7 +647,6 @@ langMenu.onchange=()=>{
  if(mode!=='live')renderImages();
  else if(fallback)showFailure(t(213));
  else if(!model)statusLine(t(266));
- quality.textContent=quality.getAttribute('aria-pressed')==='true'&&canvas.dataset.samples>1?t(216):t(26);
  fit();
 };
 })();
