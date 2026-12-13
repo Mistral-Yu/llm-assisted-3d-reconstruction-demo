@@ -7,7 +7,7 @@
 <title>LLM-Assisted 3D Reconstruction Demo</title>
 <meta id="description" name="description" content="Explore an ETH3D room reconstructed from 31 photos with the LLM-Assisted 3D Reconstruction skill. Compare photographs, renders and material passes, then inspect 92 inventory records." data-i-content="1">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="kicker.css?v=f0fcf893">
+<link rel="stylesheet" href="kicker.css?v=ls236016">
 </head>
 <body>
 <svg width="0" height="0" aria-hidden="true" class="sprites" xmlns="http://www.w3.org/2000/svg">
@@ -51,7 +51,7 @@
      <button id="swap" class="square" aria-label="Swap images" title="Swap images" data-i-aria-label="21" data-i-title="21"><svg viewBox="0 0 24 24"><path d="M3 8h17l-4-4M21 16H4l4 4"/></svg></button>
      <label class="channel"><span><!--i22-->R</span><select id="rightChoice" aria-label="Right image" data-i-aria-label="23"></select><svg><use href="#pick"/></svg></label>
     </div>
-    <div id="liveTools" hidden><span>Three.js</span><button id="pins" aria-pressed="true"><!--i24-->Cameras</button><button id="quality" aria-pressed="true" aria-label="High-quality ray shading" data-i-aria-label="25"><!--i26-->High quality</button><button id="home3"><svg><use href="#reset"/></svg><!--i27-->Reset view</button></div>
+    <div id="liveTools" hidden><span>Three.js</span><button id="pins" aria-pressed="true"><!--i24-->Cameras</button><button id="scan" aria-pressed="false" aria-label="Laser scan — switch between measured points and the model" data-i-aria-label="277"><!--i276-->Laser scan</button><button id="quality" aria-pressed="true" aria-label="High-quality ray shading" data-i-aria-label="25"><!--i26-->High quality</button><button id="home3" aria-label="Reset view" data-i-aria-label="27"><svg><use href="#reset"/></svg><span><!--i27-->Reset view</span></button></div>
     <div id="mapTools" hidden><span id="station"></span><button id="mapPhoto"><!--i28-->Compare photo</button><button id="mapReset"><svg><use href="#reset"/></svg><!--i29-->Fit room</button></div>
    </div>
    <div id="picture" tabindex="0" aria-label="Image comparison" aria-busy="true" data-i-aria-label="30">
@@ -236,6 +236,7 @@
  <div class="chapter"><div class="num">05　/　CREDITS</div><h2><!--i143-->Credits and terms</h2></div>
  <p><!--i144-->Source data 　<a href="https://www.eth3d.net/datasets">ETH3D Stereo Benchmark · Kicker</a>　<a href="https://www.eth3d.net/data/kicker_dslr_undistorted.7z"><!--i145-->Undistorted photos and cameras</a>　<a href="https://www.eth3d.net/data/kicker_scan_clean.7z"><!--i130-->Laser scans</a></p>
  <p lang="en">Thomas Schöps, Johannes L. Schönberger, Silvano Galliani, Torsten Sattler, Konrad Schindler, Marc Pollefeys and Andreas Geiger. <cite>A Multi-View Stereo Benchmark with High-Resolution Images and Multi-Camera Videos</cite>. CVPR 2017. <a href="https://www.eth3d.net/"><!--i146-->ETH3D terms</a></p>
+ <p><!--i280-->We aligned and merged two ETH3D laser scans, sampled the table more densely than the room, and quantized and compressed the coordinates and colors.</p>
  <p><!--i147-->We resized, cropped, compressed and annotated the photographs. We used them with registered cameras and measurements to reconstruct the room and create renders, comparisons, diagrams and a lightweight 3D scene. The source data and adaptations are licensed under  <a rel="license" href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.en"><!--i148-->CC BY-NC-SA 4.0 International</a> <!--i149-->. Credit the authors and source, link to the license and note any changes. Use only for noncommercial purposes and share adaptations under the same terms. ETH3D has not endorsed or supervised this reconstruction.</p>
  <p><!--i150-->Built with Blender 5.3 and llm-assisted-3d-reconstruction v0.3.2 (initial build v0.2.4, revision v0.3.1)<br><!--i151-->Skill  <a href="https://github.com/Mistral-Yu/llm-assisted-3d-reconstruction-in-blender"><!--i152-->GitHub repository</a><br><!--i153-->3D viewer　<a href="https://threejs.org/">Three.js</a> r181 · <a href="https://meshoptimizer.org/">meshoptimizer</a> 0.25　<a href="notices.txt"><!--i154-->Library notices</a></p>
  <a href="#top" class="toTop"><!--i155-->Back to viewer ↑</a>
@@ -248,6 +249,7 @@
  <dt><!--i164-->Zoom and pan</dt><dd><!--i165-->Use + and −, double tap or pinch to zoom both images together. Drag to pan. Press the zoom value to reset the view and divider.</dd>
  <dt><!--i17-->Free view</dt><dd><!--i166-->Open 3D starts at the current camera. Free view starts with the whole table. Map offers all 31 cameras. The first visit loads about 6.9 MB. Drag to look around. Use the left pad to move and the right arrows for height. Pinch or scroll to move closer. On a keyboard, move with WASD, change height with Q and E, and turn with the arrow keys. Reset view returns to your starting point.</dd>
  <dt><!--i50-->Map</dt><dd><!--i167-->The orange frame marks the selected camera’s field of view. Drag to rotate the room or zoom in to separate nearby markers. The 13 stations marked Compare have photos. Choose Enter view to step inside. Cameras toggles the overlays.</dd>
+ <dt><!--i276-->Laser scan</dt><dd><!--i278-->Switch between the model and measured points without moving the camera. The first time you turn this on, the viewer loads 236,016 color points (1.7 MB). Gaps show where measurements are missing or thinned out.</dd>
  <dt><!--i26-->High quality</dt><dd><!--i168-->High quality adds soft shadows from 20 ceiling lights and reflections on the rods and glass. The viewer adjusts the workload while moving and refines the image when you stop. Turn it off for faster navigation.</dd>
  <dt><!--i169-->Three.js in Photos</dt><dd><!--i170-->The comparison uses saved WebGL renders of the lightweight model. Free view renders live on your device, so edges and reflections can differ.</dd>
  </dl>
@@ -256,6 +258,6 @@
 <dialog id="detail"><div class="dialoghead"><span id="figName"></span><button id="actual"><!--i171-->Actual size</button><button class="square dismiss" aria-label="Close" data-i-aria-label="157"><svg><use href="#close"/></svg></button></div><div id="printArea"><img id="figure" alt=""></div></dialog>
 <script>window.KICKER={"shot":["6502","6504","6503","6489","6487","6497","6505","6509","6506","6493","6491","6512","6516"],"free":["A","H","F","M","S","T","E","G","Q","R"],"stages":["6502","6504","6506","6509"],"titles":{"6502":"Handles and brown goal","6504":"White goal and room","6503":"Side rail and players","6489":"Score counters and field","6487":"Table and wall lighting","6497":"Legs and yellow door","6505":"Aisle and work desk","6509":"Sofa and equipment","6506":"Meeting area and flip chart","6493":"Globe and rear shelves","6491":"Round table and shelves","6512":"Paper and casters","6516":"Audio gear and cables","A":"Full table","H":"White team’s side","F":"Rod layout","M":"Midfield reflections","S":"Player details","T":"Wood inlays","E":"Angled legs and feet","G":"Room overview","Q":"Round table and shelves","R":"Lounge"},"test":["6491","6496","6505","6512","6517"]}</script>
 <script src="inventory.js?v=034"></script>
-<script src="languages.js?v=f0fcf893"></script>
-<script src="viewer.js?v=f0fcf893"></script>
+<script src="languages.js?v=ls236016"></script>
+<script src="viewer.js?v=ls236016"></script>
 </body></html>

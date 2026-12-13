@@ -222,7 +222,7 @@ function showFailure(msg){
 function getViewer(){
  if(loader)return loader;
  loader=new Promise((resolve,reject)=>{
-  const s=document.createElement('script');s.src='room.js?v=f0fcf893';
+  const s=document.createElement('script');s.src='room.js?v=ls236016';
   s.onload=()=>window.KickerScene?resolve(window.KickerScene):reject(Error('viewer'));s.onerror=()=>reject(Error('load'));
   document.head.appendChild(s);
  }).then(v=>v.start(canvas,msg=>{reported=msg;showFailure(t(212))})).then(async v=>{
@@ -345,6 +345,35 @@ $('pins').onclick=()=>{
  const on=$('pins').getAttribute('aria-pressed')!=='true';
  $('pins').setAttribute('aria-pressed',String(on));model?.pins(on);
 };
+const scan=$('scan');
+function getScan(){
+ return new Promise((resolve,reject)=>{
+  const s=document.createElement('script');
+  let received=false;
+  const cleanup=()=>{s.remove();delete window.KickerScan};
+  window.KickerScan=(...args)=>{received=true;resolve(args)};
+  s.src='scan.js?v=3d2c4941';
+  s.onload=()=>{cleanup();if(!received)reject(Error('scan'))};
+  s.onerror=()=>{cleanup();reject(Error('scan'))};
+  document.head.appendChild(s);
+ });
+}
+scan.onclick=async()=>{
+ const on=scan.getAttribute('aria-pressed')!=='true';
+ scan.disabled=true;
+ scan.setAttribute('aria-busy','true');
+ if(!reported&&status.textContent===t(279))statusLine('');
+ try{
+  const v=await getViewer();
+  await v.scan(on,getScan);
+  scan.setAttribute('aria-pressed',String(on));
+ }catch{
+  if(mode==='live'&&series!=='map'&&!reported)statusLine(t(279));
+ }finally{
+  scan.disabled=false;scan.removeAttribute('aria-busy');
+ }
+};
+
 const quality=$('quality');
 quality.onclick=async()=>{
  const on=quality.getAttribute('aria-pressed')!=='true';

@@ -652,7 +652,7 @@ body.immersive .study-status{display:none}
 #mapTools svg{width:16px}
 #mapReset{margin-left:auto}
 #mapTools button,#liveTools button{border-radius:6px;min-height:36px;padding:4px 10px;white-space:nowrap}
-#mapPhoto,#pins,#quality{background:var(--panel);color:var(--text);border:1px solid var(--stroke)}
+#mapPhoto,#pins,#scan,#quality{background:var(--panel);color:var(--text);border:1px solid var(--stroke)}
 #liveTools button[aria-pressed=true]{color:#10251f;background:var(--accent);border-color:var(--accent)}
 #rail.stations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
 #rail.stations button{display:flex;gap:3px;flex-direction:column;align-items:flex-start;justify-content:center;font:12px var(--mono);letter-spacing:.02em;min-height:48px;padding:6px 9px;background-color:#eaffff06}
@@ -770,3 +770,16 @@ header .bar nav{gap:clamp(14px,2.1vw,32px)}
 #objectList button[data-level="0"] .indexName>span{font-weight:650}
 #itemID a{color:#286358;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
 #itemID{line-height:1.7}
+
+#scan[aria-busy=true]{position:relative;color:transparent}
+#scan[aria-busy=true]::after{content:"";position:absolute;width:12px;height:12px;border:2px solid var(--stroke);border-top-color:var(--accent);border-radius:50%;animation:scanBusy .75s linear infinite}
+@keyframes scanBusy{to{transform:rotate(360deg)}}
+@media(max-width:440px){
+ #liveTools{gap:5px}
+ #home3 span{display:none}
+ #liveTools #home3 svg{display:block}
+ #liveTools #home3{min-width:32px;padding-inline:5px}
+}
+@media(max-width:355px){
+ #liveTools button{padding-inline:5px}
+}
