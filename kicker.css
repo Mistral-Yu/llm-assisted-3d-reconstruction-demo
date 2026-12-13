@@ -111,7 +111,7 @@ h3{line-height:1.55;font-size:clamp(18px,1.45vw,23px);font-weight:600}
 .read p,.read figcaption{line-height:1.95;letter-spacing:.011em}
 .read p{margin:14px 0 0}
 .lead{max-width:890px;margin-top:24px!important;font-size:clamp(15px,1.2vw,18px)}
-.resultgrid,.study,.timeline,.drawings,.brace{display:grid;gap:clamp(26px,5.5vw,83px);grid-template-columns:repeat(2,minmax(0,1fr));margin-top:44px}
+.resultgrid,.study,.timeline,.drawings{display:grid;gap:clamp(26px,5.5vw,83px);grid-template-columns:repeat(2,minmax(0,1fr));margin-top:44px}
 .muted,.timeline figcaption{color:#52665e;font-size:13px}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px;margin-top:15px}
 td,th{text-align:right;padding:11px 0 11px 10px;border-bottom:1px solid var(--rule);font-weight:500}
@@ -123,7 +123,7 @@ thead th{font-size:12px;color:#53665f}
 details{margin-top:17px;border-top:1px solid var(--rule);padding:13px 0 0}
 summary{cursor:pointer;color:#2e6359;font-size:14px;font-weight:600}
 details p{font-size:14px}.tablewrap{overflow-x:auto}#scores a{color:#276351;text-decoration:underline;text-underline-offset:3px}
-.study,.brace{grid-template-columns:1.17fr 1fr;align-items:center}
+.study{grid-template-columns:1.17fr 1fr;align-items:center}
 .study{margin-top:64px}
 .study h3{margin-top:13px;font-size:clamp(21px,2vw,29px)}
 .zoomimg{position:relative;padding:0;width:100%;cursor:zoom-in;display:block;border-radius:4px;overflow:hidden}
@@ -150,8 +150,8 @@ details p{font-size:14px}.tablewrap{overflow-x:auto}#scores a{color:#276351;text
 .drawings{gap:clamp(25px,3.4vw,52px)}
 .drawings button{border:1px solid #d2d7cc}
 .drawings h3{margin:19px 0 0}
-.drawings p,.brace p{font-size:14px;margin-top:8px}
-.brace{margin-top:53px;padding-top:44px;border-top:1px solid var(--rule)}
+.drawings p{font-size:14px;margin-top:8px}
+
 .more{display:flex;gap:18px 38px;flex-wrap:wrap;margin-top:40px}
 footer .read{padding-block:62px 80px;color:var(--low);font-size:14px}
 footer a,dialog a{color:#daf5e8;text-decoration:underline;text-underline-offset:4px}
@@ -213,7 +213,7 @@ body.immersive #viewer{position:fixed;inset:0;max-width:none;width:100%;z-index:
  .bar{height:65px}.wordmark{font-size:34px}.wordmark img{width:23px}
  .toptools{min-height:39px}
  .timeline{display:flex;flex-direction:column}.timeline>*{width:100%}#stageNote{min-height:0}
- .study,.brace{gap:28px}.study .zoomimg img{aspect-ratio:auto}
+ .study{gap:28px}.study .zoomimg img{aspect-ratio:auto}
  .resultgrid{grid-template-columns:1fr}
  .lead{max-width:770px}
 }
@@ -252,13 +252,13 @@ body.immersive #viewer{position:fixed;inset:0;max-width:none;width:100%;z-index:
  .read{padding-block:48px;width:calc(100% - 40px)}
  .chapter{display:block}.chapter h2{margin-top:11px;font-size:24px}
  .num{font-size:11px}
- .resultgrid,.timeline,.drawings,.brace,.study{margin-top:30px;grid-template-columns:1fr}
+ .resultgrid,.timeline,.drawings,.study{margin-top:30px;grid-template-columns:1fr}
  .study{margin-top:46px;display:flex;flex-direction:column-reverse;gap:18px}
  .study .textlink{margin-top:13px}
  .read p{font-size:14px;line-height:1.85}
  .read .muted{font-size:13px}.lead{margin-top:17px!important}
  .summary td{font-size:23px}.timeline{gap:18px}
- .brace{padding-top:25px;gap:17px}#steps button{font-size:13px}#steps time{font-size:10px}
+ #steps button{font-size:13px}#steps time{font-size:10px}
  #scores td,#scores th{padding:8px 4px;font-size:12px}
  footer .read{padding:45px 0}footer .read p{font-size:13px}
  #detail .dialoghead{font-size:13px;padding:6px 14px}#actual{font-size:12px}
@@ -767,3 +767,10 @@ header .bar nav{gap:clamp(14px,2.1vw,32px)}
  header .bar .brand{font-size:16px}
  .language select{font-size:11px;padding-left:6px}
 }
+
+.catalogFiles{display:flex;gap:0 18px;align-items:center;flex-wrap:wrap;font-size:14px;color:#48645b;margin-top:8px}
+.catalogFiles a{display:inline-flex;align-items:center;min-height:38px}
+#objectList button img{margin-left:calc(var(--depth,0)*10px)}
+#objectList button[data-level="0"] .indexName>span{font-weight:650}
+#itemID a{color:#286358;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+#itemID{line-height:1.7}

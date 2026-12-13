@@ -25,6 +25,8 @@ const codes=new Map(translations.messages.map((m,i)=>[m[1],i]));
 function applyLocale(){
  document.documentElement.lang=langMenu.value=locale;
  document.title=t(0);
+ $('csvList').href='inventory/'+locale+'.csv';
+ $('mdList').href='inventory/'+locale+'.md';
  const repo='https://github.com/Mistral-Yu/llm-assisted-3d-reconstruction-in-blender';
  for(const [node,index] of slots)node.nodeValue=t(index);
  for(const [el,attr,index]of attrs)el.setAttribute(attr,t(index));
@@ -449,7 +451,7 @@ function showStage(){
 }
 $('stageChoice').onchange=showStage;
 for(const b of all('[data-step]'))b.onclick=()=>{step=+b.dataset.step;showStage()};
-const figText=()=>({rods:t(225),map:t(195),under:t(226)});
+const figText=()=>({rods:t(225),map:t(195)});
 function openImage(src,title){
  $('figName').textContent=title;$('figure').src=src;$('figure').alt=title;
  $('printArea').classList.remove('actual');$('actual').textContent=t(171);$('detail').showModal();
@@ -526,7 +528,13 @@ function itemDetail(r,rememberUrl=false){
  if(showing)itemButtons.get(showing)?.setAttribute('aria-pressed','false');
  showing=r.id;
  itemButtons.get(r.id).setAttribute('aria-pressed','true');
- $('itemID').textContent=r.id+'　/　'+r.area;
+ const idLine=$('itemID'),parent=itemRows.get(r.parent_id);
+ idLine.textContent=r.outline+'  ·  '+r.id+'　/　'+r.area;
+ if(parent){
+  const link=node('a',parent.outline+' '+parent.name);
+  link.href='#item/'+parent.id;
+  idLine.append('  ·  '+translations.relationships[r.relation][languages.indexOf(locale)]+' ',link);
+ }
  $('itemTitle').textContent=r.name;
  const im=$('itemImage'),camera=r.marks[0][0];
  im.alt=r.name+'　DSC_'+camera+t(241);im.src=path('items',r.id);
@@ -565,18 +573,26 @@ itemButtons.clear();searchTexts.clear();
 for(const area of new Set(objects.map(r=>r.area)))$('area').add(new Option(area,area));
 for(const r of objects){
  const b=node('button');b.type='button';b.dataset.item=r.id;b.setAttribute('aria-pressed','false');b.setAttribute('aria-controls','specimen');
+ const depth=r.outline.split('-').length-1;
+ b.dataset.level=depth;b.style.setProperty('--depth',depth);
  const img=new Image(70,42);img.alt='';img.loading='lazy';img.decoding='async';img.src=path('items',r.id);
- const text=node('span',null,'indexName');text.append(node('small',r.id+'　'+r.area),node('span',r.name));
+ const text=node('span',null,'indexName');text.append(node('small',r.outline+' · '+r.id+'　'+r.area),node('span',r.name));
  b.append(img,text);
  b.onclick=()=>{itemDetail(r,true);if(matchMedia('(max-width:750px)').matches&&$('itemTitle').getBoundingClientRect().bottom>innerHeight*.7)$('specimen').scrollIntoView({block:'start'})};
  itemButtons.set(r.id,b);$('objectList').append(b);
- searchTexts.set(r.id,simplify([r.id,r.name,r.area,r.title,r.status,r.evidence,...translations.records[r.id].flat().slice(0,12),original.objects[objects.indexOf(r)].name,...r.views.map(k=>'DSC_'+k)].join(' ')));
+ const ancestors=[];
+ for(let p=itemRows.get(r.parent_id);p;p=itemRows.get(p.parent_id))
+  ancestors.push(p.id,original.objects[objects.indexOf(p)].name,...translations.records[p.id].map(v=>v[0]));
+ searchTexts.set(r.id,simplify([...ancestors,r.id,r.name,r.area,r.title,r.status,r.evidence,...translations.records[r.id].flat().slice(0,12),original.objects[objects.indexOf(r)].name,...r.views.map(k=>'DSC_'+k)].join(' ')));
 }
 }
 catalogLabels();
 function filterItems(prefer=null){
  const [area,term]=filters.map(t=>t.value),words=term.trim().split(/\s+/).map(simplify);
- const found=objects.filter(r=>(!area||r.area===area)&&words.every(t=>searchTexts.get(r.id).includes(t)));
+ const query=term.normalize('NFKC').trim().replace(/[‐‑–—]/g,'-');
+ const branch=/^\d+(?:-\d+)*$/.test(query)&&objects.some(r=>r.outline===query);
+ const found=objects.filter(r=>(!area||r.area===area)&&(branch?
+  (r.outline===query||r.outline.startsWith(query+'-')):words.every(t=>searchTexts.get(r.id).includes(t))));
  for(const r of objects)itemButtons.get(r.id).hidden=!found.includes(r);
  $('hits').textContent=found.length+' / '+objects.length+t(249);
  $('clearSearch').hidden=!(area||term);

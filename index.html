@@ -7,7 +7,7 @@
 <title>LLM-Assisted 3D Reconstruction Demo</title>
 <meta id="description" name="description" content="Explore an ETH3D room reconstructed from 31 photos with the LLM-Assisted 3D Reconstruction skill. Compare photographs, renders and material passes, then inspect 92 inventory records." data-i-content="1">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="kicker.css">
+<link rel="stylesheet" href="kicker.css?v=034">
 </head>
 <body>
 <svg width="0" height="0" aria-hidden="true" class="sprites" xmlns="http://www.w3.org/2000/svg">
@@ -158,12 +158,16 @@
  </section>
  <section class="read" id="catalog" aria-labelledby="catName">
   <div class="chapter"><div class="num">02　/　INVENTORY</div><h2 id="catName"><!--i69-->Object inventory</h2></div>
-  <p class="intro"><!--i91-->Explore 92 records across eight areas, including furniture, small objects and table components. Suggested product names are candidates based on appearance and dimensions.</p>
+  <p class="intro"><!--i91-->Browse 92 records, from room surfaces and furniture to individual parts. Product names are tentative.</p>
+  <div class="catalogFiles"><span><!--i140-->Download inventory</span>
+   <a class="textlink" id="csvList" href="inventory/en.csv" download aria-label="Download the full inventory as CSV" data-i-aria-label="141">CSV ↓</a>
+   <a class="textlink" id="mdList" href="inventory/en.md" download aria-label="Download the full inventory as Markdown" data-i-aria-label="142">Markdown ↓</a>
+  </div>
   <div class="catalogue">
    <div class="directory">
     <div class="filters">
      <select id="area" aria-label="Filter by area" data-i-aria-label="92"><option value=""><!--i93-->All areas</option></select>
-     <input type="search" id="term" enterkeyhint="search" autocomplete="off" aria-label="Search by object, model or photo ID" placeholder="Object, model or photo ID" data-i-aria-label="94" data-i-placeholder="95">
+     <input type="search" id="term" enterkeyhint="search" autocomplete="off" aria-label="Search by number, object, model or photo ID" placeholder="Number, object, model or photo" data-i-aria-label="94" data-i-placeholder="95">
     </div>
     <div class="indexbar"><span class="muted" role="status" id="hits"></span><button class="textlink" type="button" id="clearSearch" hidden><!--i96-->Clear filters</button></div>
     <div id="objectList" role="group" aria-label="Select an object" data-i-aria-label="97"></div>
@@ -186,6 +190,7 @@
    <p id="noResult" hidden><!--i102-->No matches. Try a different area or search term.</p>
   </div>
   <details class="regNote"><summary><!--i103-->How to read the inventory</summary>
+   <p><!--i226-->Numbers show the hierarchy. A child can be a part or a nearby object. Search for a number to see the whole branch.</p>
    <div class="notegrid">
     <p><!--i104-->We grouped matching parts and rows of books when useful for comparison. Of 63 products, 21 have candidate identifications, 30 remain unidentified and 12 are under investigation. The other 29 records describe features such as stacked paper and floor patterns.</p>
     <p><!--i105-->We marked 110 landmarks in the photos and estimated 65 in 3D from multiple directions. Image marks and spatial estimates are separate where shape or depth is uncertain. We used external references to check shape and size without reproducing their images.</p>
@@ -223,7 +228,6 @@
    <figure><button class="zoomimg" data-paper="rods"><img loading="lazy" src="media/paper/rods.webp" width="1960" height="1431" alt="Plan and elevation of the table with eight rods" data-i-alt="134"><span><svg><use href="#expand"/></svg></span></button><figcaption><h3><!--i135-->Position and angle of the eight rods</h3><p><!--i136-->The cabinet measures about 1,507 × 762 mm. Its 16 mm rods sit about 158 mm apart. We estimated each rod’s extension and rotation, then mapped handle highlights back onto a cylinder from several angles to identify five inlaid strips. These are reconstruction estimates.</p></figcaption></figure>
    <figure><button class="zoomimg" data-paper="map"><img loading="lazy" src="media/paper/map.webp" width="1900" height="1388" alt="Floor plan and camera directions" data-i-alt="137"><span><svg><use href="#expand"/></svg></span></button><figcaption><h3><!--i138-->Looking around the room</h3><p><!--i139-->Arrows mark the cameras and their directions. Follow the shelving, seating and round table to see the other side of the room. Hidden shelf backs, illegible documents and wiring are approximate.</p></figcaption></figure>
   </div>
-  <figure class="brace"><button class="zoomimg" data-paper="under"><img loading="lazy" src="media/paper/under.webp" width="1296" height="249" alt="Crossbar photo, corrected section and revised joint" data-i-alt="140"><span><svg><use href="#expand"/></svg></span></button><figcaption><h3><!--i141-->Which face of the crossbar?</h3><p><!--i142-->The nearest modeled face was only about 2 mm from the measured points. From the scanner, however, the first surface was about 31 mm too close. We moved the crossbar back by its thickness and adjusted the top edge and bolts. From left to right, the photo, the corrected section and the corrected joint.</p></figcaption></figure>
 
  </section>
  </div>
@@ -251,7 +255,7 @@
 </dialog>
 <dialog id="detail"><div class="dialoghead"><span id="figName"></span><button id="actual"><!--i171-->Actual size</button><button class="square dismiss" aria-label="Close" data-i-aria-label="157"><svg><use href="#close"/></svg></button></div><div id="printArea"><img id="figure" alt=""></div></dialog>
 <script>window.KICKER={"shot":["6502","6504","6503","6489","6487","6497","6505","6509","6506","6493","6491","6512","6516"],"free":["A","H","F","M","S","T","E","G","Q","R"],"stages":["6502","6504","6506","6509"],"titles":{"6502":"Handles and brown goal","6504":"White goal and room","6503":"Side rail and players","6489":"Score counters and field","6487":"Table and wall lighting","6497":"Legs and yellow door","6505":"Aisle and work desk","6509":"Sofa and equipment","6506":"Meeting area and flip chart","6493":"Globe and rear shelves","6491":"Round table and shelves","6512":"Paper and casters","6516":"Audio gear and cables","A":"Full table","H":"White team’s side","F":"Rod layout","M":"Midfield reflections","S":"Player details","T":"Wood inlays","E":"Angled legs and feet","G":"Room overview","Q":"Round table and shelves","R":"Lounge"},"test":["6491","6496","6505","6512","6517"]}</script>
-<script src="inventory.js"></script>
-<script src="languages.js"></script>
-<script src="viewer.js"></script>
+<script src="inventory.js?v=034"></script>
+<script src="languages.js?v=034"></script>
+<script src="viewer.js?v=034"></script>
 </body></html>
