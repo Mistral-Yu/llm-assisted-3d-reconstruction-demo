@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101716">
+<title>LLM-Assisted 3D Reconstruction デモ</title>
+<meta name="description" content="LLM-Assisted 3D Reconstruction スキルのデモ。ETH3D Kicker の写真31枚から復元した一室。写真・CG・材質を同じ撮影位置から見比べ、92項目の物品リストと計測記録をたどる。">
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="kicker.css">
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" class="sprites" xmlns="http://www.w3.org/2000/svg">
+<symbol id="cube" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5ZM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"/></symbol>
+<symbol id="compare" viewBox="0 0 24 24"><path d="M7 4H3v16h4M17 4h4v16h-4M9.7 2v20M14.3 2v20"/></symbol>
+<symbol id="tiles" viewBox="0 0 24 24"><rect x="2" y="4" width="8" height="16" rx="1"/><rect x="14" y="4" width="8" height="16" rx="1"/></symbol>
+<symbol id="right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+<symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.4 9a2.67 2.67 0 0 1 5.24.68c0 2.04-2.64 2.3-2.64 4M12 16.6v.18"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></symbol>
+<symbol id="small" viewBox="0 0 24 24"><path d="M9 3v6H3m18 0h-6V3M3 15h6v6m6 0v-6h6"/></symbol>
+<symbol id="reset" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 .7 6M4 4v6h6"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+<symbol id="minus" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M5 19 19 5M7 5h12v12"/></symbol>
+<symbol id="pick" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="drag" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5m8-10 5 5-5 5"/></symbol>
+</svg>
+<header id="top"><div class="wrap bar">
+ <h1 class="brand"><a href="#top"><img src="mark.svg" alt="" width="36" height="40"><span class="product"><span>LLM-Assisted</span> 3D Reconstruction</span> <span class="demo">デモ</span></a></h1>
+ <nav aria-label="ページ内"><a href="#viewer">比較</a><a href="#results">検証</a><a href="#catalog">物品</a><a href="#process">工程</a><a href="#archive">資料</a></nav>
+ <button id="showHelp" class="square" aria-label="操作方法"><svg><use href="#help"/></svg></button>
+</div></header>
+<aside class="study-status wrap" aria-label="制作時点について">
+ <p><strong>開発中の試作です。</strong>このページと3Dモデルは、写真から立体を復元するスキルの改良中に制作しました。物品の一覧化と型番調査は主に制作後に行ったため、形状や材質には改善の余地があります。<a href="#history">制作の経緯</a></p>
+</aside>
+
+<main>
+ <section id="viewer" class="wrap" aria-label="同じカメラで比較する">
+  <div class="workspace">
+   <div class="heading">
+    <div class="titleblock"><div class="sourcekey"><span id="identifier">DSC_6502</span><span id="hold" hidden>初版で留保</span></div><h2 id="caption">握りと茶側のゴール</h2></div>
+    <button id="live" aria-pressed="false"><svg><use href="#cube"/></svg><span>自由視点</span></button>
+   </div>
+   <div class="toptools">
+    <div id="modes" aria-label="左右の画像">
+     <label class="channel"><span>左</span><select id="leftChoice" aria-label="左の画像"></select><svg><use href="#pick"/></svg></label>
+     <button id="swap" class="square" aria-label="左右を入れ替える" title="左右を入れ替える"><svg viewBox="0 0 24 24"><path d="M3 8h17l-4-4M21 16H4l4 4"/></svg></button>
+     <label class="channel"><span>右</span><select id="rightChoice" aria-label="右の画像"></select><svg><use href="#pick"/></svg></label>
+    </div>
+    <div id="liveTools" hidden><span>Three.js</span><button id="pins" aria-pressed="false">撮影位置</button><button id="quality" aria-pressed="false" aria-label="高品質のレイ描画">高品質</button><button id="home3"><svg><use href="#reset"/></svg>元の視点</button></div>
+    <div id="mapTools" hidden><span id="station"></span><button id="mapPhoto">写真と比較</button><button id="mapReset"><svg><use href="#reset"/></svg>全体</button></div>
+   </div>
+   <div id="picture" tabindex="0" aria-label="画像の比較" aria-busy="true">
+    <div id="stack"></div>
+    <canvas id="canvas3d" tabindex="0" aria-label="自由視点。ドラッグで見回す。W A S Dで移動、QとEで上下、矢印キーで方向転換" hidden></canvas>
+    <canvas id="frusta" hidden aria-hidden="true"></canvas>
+    <div id="pad" hidden>
+      <div id="stick" role="group" aria-label="前後左右に移動">
+       <button data-walk="0,1" aria-label="前進"><svg><use href="#right"/></svg></button>
+       <button data-walk="-1,0" aria-label="左へ移動"><svg><use href="#left"/></svg></button>
+       <button data-walk="1,0" aria-label="右へ移動"><svg><use href="#right"/></svg></button>
+       <button data-walk="0,-1" aria-label="後退"><svg><use href="#right"/></svg></button>
+       <span id="knob"></span>
+      </div>
+      <div id="lift">
+       <button data-rise="1" aria-label="上昇"><svg><use href="#right"/></svg></button>
+       <button data-rise="-1" aria-label="下降"><svg><use href="#right"/></svg></button>
+      </div>
+    </div>
+    <div id="status" role="status" hidden></div>
+   </div>
+   <div class="bottomtools">
+    <div class="pager"><button id="prev" class="square" aria-label="前の視点"><svg><use href="#left"/></svg></button><output id="counter">01 / 13</output><button id="next" class="square" aria-label="次の視点"><svg><use href="#right"/></svg></button></div>
+    <div class="zoomtools">
+     <button id="out" class="square" aria-label="縮小"><svg><use href="#minus"/></svg></button><button id="zoom" aria-label="表示をリセット">1×</button><button id="in" class="square" aria-label="拡大"><svg><use href="#plus"/></svg></button>
+    </div>
+    <div class="screenbtn">
+     <button id="layout" aria-label="並べる" title="並べる"><svg><use href="#tiles"/></svg><span>並べる</span></button>
+     <button id="pilot" class="square" aria-label="移動パッドを隠す" aria-pressed="true" hidden><svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg></button>
+     <button class="square" id="full" aria-label="拡大表示" aria-pressed="false"><svg><use href="#expand"/></svg></button>
+    </div>
+   </div>
+  </div>
+  <aside aria-label="視点を選択">
+   <div class="categories" role="group" aria-label="視点の種類"><button data-series="shot" aria-pressed="true">撮影視点<small>13</small></button><button data-series="free" aria-pressed="false">自由視点<small>3D</small></button><button data-series="map" aria-pressed="false">撮影マップ</button></div>
+   <div id="rail" tabindex="0" aria-label="視点一覧"></div>
+  </aside>
+  <div class="footline"><a href="#sources">写真提供　ETH3D <span>·</span> CC BY-NC-SA 4.0</a><a href="#results">検証結果 <svg><use href="#pick"/></svg></a></div>
+ </section>
+ <noscript>比較と3Dの操作にはJavaScriptが必要です。測定結果と出典はこのまま読めます。</noscript>
+ <div class="paper">
+ <section id="results" class="read">
+  <div class="chapter"><div class="num">01　/　VALIDATION</div><h2>写真との一致度</h2></div>
+  <p class="intro scene-intro"><a href="#dataset">ETH3D「Kicker」</a>に収録された室内写真31枚を使って、テーブルサッカー台と、書架やソファのある周囲の部屋を復元しました。</p>
+  <div class="validation">
+   <div>
+    <div class="statpair">
+     <div><h3>検品用の5枚</h3><strong id="reviewMean">0.7037</strong><span>平均 輝度SSIM</span></div>
+     <div><h3>全31枚</h3><strong id="allMean">0.7385</strong><span>平均 輝度SSIM</span></div>
+    </div>
+    <p class="micro">写真と同じ位置からBlenderのCyclesで描画し、明暗の分布や構造の近さを測りました。SSIMは1に近いほど一致します。</p>
+   </div>
+   <div class="sampleNotes">
+    <h3>31枚の内訳</h3>
+    <p>初版では26枚で制作し、5枚を検品用に取り分けました。改訂時にはその5枚も確認済みです。全31枚の平均には検品用の5枚を含みます。</p>
+    <p class="muted">制作用26枚の平均は <b>0.7452</b>。ページ上部の13枚は、台と室内を見比べやすい位置から選んだ抜粋です。</p>
+   </div>
+  </div>
+  <details id="metrics"><summary>全31枚のSSIMとRGB差を見る</summary>
+   <div class="metriclayout">
+    <div class="method"><h3>計測の条件</h3>
+     <p>歪み補正済みの写真 6,211 × 4,137 px と配信用に圧縮する前のCG 3,726 × 2,482 px を、同じ 1,035 × 689 px に縮小しました。外周5 pxを除き、11 × 11のガウス窓で輝度SSIMを計算し、1枚ずつ同じ重みで平均しました。</p>
+     <p>RGB差は各色の絶対差を0〜255で平均した値です。小さいほど色が近くなります。小さな部品や遮蔽の違いは全画面の平均に表れにくいため、<a href="#catalog">物品リスト</a>にも写真と照合の根拠を残しました。</p>
+     <p class="muted">下線のある撮影番号から、同じ位置の比較を開けます。</p>
+    </div>
+    <div class="tablewrap">
+     <table id="scores"><thead><tr><th>撮影番号</th><th>区分</th><th>輝度SSIM</th><th>RGB差</th></tr></thead>
+      <tbody><tr class="fit"><th scope="row"><a data-view="6487" href="#view/6487/compare" aria-label="DSC_6487 の比較へ">6487</a></th><td>制作</td><td><i class="spark" aria-hidden="true" style="--n:80.504%"></i>0.8050</td><td>9.22</td></tr>
+<tr class="fit"><th scope="row"><a data-view="6489" href="#view/6489/compare" aria-label="DSC_6489 の比較へ">6489</a></th><td>制作</td><td><i class="spark" aria-hidden="true" style="--n:80.442%"></i>0.8044</td><td>9.17</td></tr>
+<tr class="fit"><th scope="row">6490</th><td>制作</td><td><i class="spark" aria-hidden="true" style="--n:75.732%"></i>0.7573</td><td>9.53</td></tr>
+<tr class="review"><th scope="row"><a data-view="6491" href="#view/6491/compare" aria-label="DSC_6491 の比較へ">6491</a></th><td>検品</td><td><i class="spark" aria-hidden="true" style="--n:69.793%"></i>0.6979</td><td>11.14</td></tr>
+<tr class="fit"><th scope="row">6492</th><td>制作</td><td><i class="spark" aria-hidden="true" style="--n:67.981%"></i>0.6798</td><td>11.60</td></tr>
+<tr class="fit"><th scope="row"><a data-view="6493" href="#view/6493/compare" aria-label="DSC_6493 の比較へ">6493</a></th><td>制作</td><td><i class="spark" aria-hidden="true" style="--n:68.248%"></i>0.6825</td><td>11.85</td></tr>
+<tr class="fit"><th scope="row">6494</th><td>制作</td><td><i class="spark" aria-hidden="true" style="--n:72.191%"></i>0.7219</td><td>11.28</td></tr>
+<tr class="fit"><th scope="row">6495</th><td>制作</td><td><i class="spark" aria-hidden="true" style="--n:70.004%"></i>0.7000</td><td>11.81</td></tr>
+<tr class="review"><th scope="row">6496</th><td>検品</td><td><i class="spark" aria-hidden="true" style="--n:69.733%"></i>0.6973</td><td>11.77</td></tr>
+<tr class="fit"><th scope="row"><a data-view="6497" href="#view/6497/compare" aria-label="DSC_6497 の比較へ">6497</a></th><td>制作</td><td><i class="spark" aria-hidden="true" style="--n:72.369%"></i>0.7237</td><td>10.26</td></tr>
+<tr class="fit"><th scope="row">6499</th><td>制作</td><td><i class="spark" aria-hidden="true" style="--n:79.761%"></i>0.7976</td><td>8.95</td></tr>
+<tr class="fit"><th scope="row">6500</th><td>制作</td><td><i class="spark" aria-hidden="true" style="--n:77.218%"></i>0.7722</td><td>9.82</td></tr>
+<tr class="fit"><th scope="row"><a data-view="6502" href="#view/6502/compare" aria-label="DSC_6502 の比較へ">6502</a></th><td>制作</td><td><i class="spark" aria-hidden="true" style="--n:84.456%"></i>0.8446</td><td>8.11</td></tr>
+<tr class="fit"><th scope="row"><a data-view="6503" href="#view/6503/compare" aria-label="DSC_6503 の比較へ">6503</a></th><td>制作</td><td><i class="spark" aria-hidden="true" style="--n:84.509%"></i>0.8451</td><td>8.00</td></tr>
+<tr class="fit"><th scope="row"><a data-view="6504" href="#view/6504/compare" aria-label="DSC_6504 の比較へ">6504</a></th><td>制作</td><td><i class="spark" aria-hidden="true" style="--n:76.650%"></i>0.7665</td><td>10.87</td></tr>
+<tr class="review"><th scope="row"><a data-view="6505" href="#view/6505/compare" aria-label="DSC_6505 の比較へ">6505</a></th><td>検品</td><td><i class="spark" aria-hidden="true" style="--n:74.566%"></i>0.7457</td><td>11.44</td></tr>
+<tr class="fit"><th scope="row"><a data-view="6506" href="#view/6506/compare" aria-label="DSC_6506 の比較へ">6506</a></th><td>制作</td><td><i class="spark" aria-hidden="true" style="--n:74.634%"></i>0.7463</td><td>9.61</td></tr>
+<tr class="fit"><th scope="row">6507</th><td>制作</td><td><i class="spark" aria-hidden="true" style="--n:77.936%"></i>0.7794</td><td>8.87</td></tr>
+<tr class="fit"><th scope="row">6508</th><td>制作</td><td><i class="spark" aria-hidden="true" style="--n:77.128%"></i>0.7713</td><td>9.76</td></tr>
+<tr class="fit"><th scope="row"><a data-view="6509" href="#view/6509/compare" aria-label="DSC_6509 の比較へ">6509</a></th><td>制作</td><td><i class="spark" aria-hidden="true" style="--n:74.199%"></i>0.7420</td><td>11.05</td></tr>
+<tr class="fit"><th scope="row">6510</th><td>制作</td><td><i class="spark" aria-hidden="true" style="--n:69.076%"></i>0.6908</td><td>12.63</td></tr>
+<tr class="fit"><th scope="row">6511</th><td>制作</td><td><i class="spark" aria-hidden="true" style="--n:66.829%"></i>0.6683</td><td>13.27</td></tr>
+<tr class="review"><th scope="row"><a data-view="6512" href="#view/6512/compare" aria-label="DSC_6512 の比較へ">6512</a></th><td>検品</td><td><i class="spark" aria-hidden="true" style="--n:67.952%"></i>0.6795</td><td>13.16</td></tr>
+<tr class="fit"><th scope="row">6513</th><td>制作</td><td><i class="spark" aria-hidden="true" style="--n:72.392%"></i>0.7239</td><td>11.87</td></tr>
+<tr class="fit"><th scope="row">6514</th><td>制作</td><td><i class="spark" aria-hidden="true" style="--n:74.256%"></i>0.7426</td><td>9.91</td></tr>
+<tr class="fit"><th scope="row">6515</th><td>制作</td><td><i class="spark" aria-hidden="true" style="--n:77.387%"></i>0.7739</td><td>9.58</td></tr>
+<tr class="fit"><th scope="row"><a data-view="6516" href="#view/6516/compare" aria-label="DSC_6516 の比較へ">6516</a></th><td>制作</td><td><i class="spark" aria-hidden="true" style="--n:81.960%"></i>0.8196</td><td>9.97</td></tr>
+<tr class="review"><th scope="row">6517</th><td>検品</td><td><i class="spark" aria-hidden="true" style="--n:69.821%"></i>0.6982</td><td>11.74</td></tr>
+<tr class="fit"><th scope="row">6518</th><td>制作</td><td><i class="spark" aria-hidden="true" style="--n:73.511%"></i>0.7351</td><td>11.36</td></tr>
+<tr class="fit"><th scope="row">6519</th><td>制作</td><td><i class="spark" aria-hidden="true" style="--n:65.200%"></i>0.6520</td><td>12.89</td></tr>
+<tr class="fit"><th scope="row">6520</th><td>制作</td><td><i class="spark" aria-hidden="true" style="--n:62.906%"></i>0.6291</td><td>15.23</td></tr>
+</tbody>
+     </table>
+    </div>
+   </div>
+  </details>
+ </section>
+ <section class="read" id="catalog" aria-labelledby="catName">
+  <div class="chapter"><div class="num">02　/　INVENTORY</div><h2 id="catName">物品リスト</h2></div>
+  <p class="intro">室内を8区画に分け、家具や小物、競技台の部品を92項目に整理しました。製品名は外観や寸法から絞った候補です。</p>
+  <div class="catalogue">
+   <div class="directory">
+    <div class="filters">
+     <select id="area" aria-label="区画で絞り込む"><option value="">全区画</option></select>
+     <input type="search" id="term" enterkeyhint="search" autocomplete="off" aria-label="物品名、型番、撮影番号で検索" placeholder="物品名・型番・撮影番号">
+    </div>
+    <div class="indexbar"><span class="muted" role="status" id="hits"></span><button class="textlink" type="button" id="clearSearch" hidden>絞り込みを解除</button></div>
+    <div id="objectList" role="group" aria-label="物品を選ぶ"></div>
+   </div>
+   <div id="specimen" aria-live="polite" aria-atomic="false">
+    <div id="itemID" class="num"></div>
+    <h3 id="itemTitle"></h3>
+    <div class="item-body">
+     <figure id="objectPhoto">
+      <button type="button" id="enlargeItem" class="zoomimg" aria-label="物品の写真を拡大"><img id="itemImage" loading="lazy" width="640" height="384" alt=""><span><svg><use href="#expand"/></svg></span></button>
+      <figcaption><span id="itemShot"></span><button class="textlink" id="seeObject">比較で見る <svg><use href="#arrow"/></svg></button></figcaption>
+     </figure>
+     <div id="itemText"></div>
+    </div>
+    <details id="positions"><summary id="positionTitle">撮影位置と座標</summary>
+     <div id="locationData"></div>
+    </details>
+    <details id="references"><summary id="refTitle">照合資料</summary><div id="booklist"></div></details>
+   </div>
+   <p id="noResult" hidden>条件に合う物品がありません。区画か検索語を変えてください。</p>
+  </div>
+  <details class="regNote"><summary>リストの読み方</summary>
+   <div class="notegrid">
+    <p>同型の部品や本の列は、比較する目的に応じて一組として扱いました。製品として調べた63項目のうち、21項目に候補があり、30項目は型番未特定、12項目は調査中です。紙の束や床の模様など29項目は、写真上の特徴を記録しました。</p>
+    <p>写真で位置を記録した110点のうち65点は、複数の撮影方向から位置を推定しました。形や奥行きを絞り切れない箇所では、写真上の印と空間上の推定を分けています。外部資料は形や寸法の照合に使い、画像の転載はしていません。</p>
+   </div>
+  </details>
+ </section>
+
+ <section id="process" class="read">
+  <div class="chapter"><div class="num">03　/　PROCESS</div><h2>同じカメラで工程をたどる</h2></div>
+  <p id="history">初版と改訂版では競技台などを事前に調べましたが、小物まで含めて「物品を一覧にする → 型番と寸法を調べる → 形を作る」という手順を全体には適用できませんでした。後から写真と照合して<a href="#catalog">92項目の記録</a>を作り、今後の制作に使うスキルに、物品ごとの調査状況を確かめる手順を加えました。今回の補正版では、机の支柱、電話機、スピーカーなどに調査結果の一部を反映しました。</p>
+  <div class="timeline">
+   <div class="stageleft">
+    <label>撮影位置<select id="stageChoice" aria-label="工程の撮影位置"></select></label>
+    <div id="steps" role="group" aria-label="工程を選択">
+     <button data-step="0"><span>仮組み</span><time>00:17:28</time></button>
+     <button data-step="1"><span>造形</span><time>00:47:53</time></button>
+     <button data-step="2"><span>材質</span><time>00:57:11</time></button>
+     <button data-step="3" aria-pressed="true"><span>改訂版</span><time>01:54:27</time></button>
+     <button data-step="4"><span>ワイヤー</span><small>制御辺</small></button>
+    </div>
+    <p id="stageNote"></p>
+    <p class="muted">仮組みから材質までは初版制作中の記録です。初版は2時間58分20秒で検品を終了。次の改訂では開始から1時間54分27秒で造形を保存しました。ページ上部には、さらに物品別の検品を経た補正版を掲載しています。</p>
+   </div>
+   <figure><button class="zoomimg" id="stageLift" aria-label="工程画像を拡大"><img id="stageImg" loading="lazy" src="media/step3/6504.webp" width="1152" height="767" alt="白側のゴールと室内の改訂段階"><span><svg><use href="#expand"/></svg></span></button>
+    <figcaption>初版と改訂版の制作記録です。制御辺では細分化前の形を確認できます。</figcaption></figure>
+  </div>
+ </section>
+ <section id="archive" class="read">
+  <div class="chapter"><div class="num">04　/　FIELD NOTES</div><h2>計測と修正の記録</h2></div>
+  <div id="dataset">
+   <div><h3>ETH3D「Kicker」について</h3><p>ETH3Dは、異なる位置から撮影した写真を使って奥行きや立体形状を復元する手法を評価するデータセットです。「Kicker」は高解像度の多視点データに含まれる屋内シーンで、学習用の区分で配布されています。</p><p>この復元では、歪み補正済みの写真と撮影位置・向き・レンズの情報を使い、2か所のレーザー計測で寸法や奥行きを確かめました。制作と検品の区分、SSIMの集計はこの復元独自のものです。</p><a class="textlink" href="#sources">原資料と利用条件 <svg><use href="#pick"/></svg></a></div>
+   <dl><dt>撮影写真</dt><dd>31 枚</dd><dt>原写真の解像度</dt><dd>6,211 × 4,137 px</dd><dt>レーザー計測</dt><dd>2 か所</dd><dt>比較ビューア</dt><dd>13 視点</dd></dl>
+  </div>
+  <div class="drawings">
+   <figure><button class="zoomimg" data-paper="rods"><img loading="lazy" src="media/paper/rods.webp" width="1960" height="1431" alt="台の平面・側面と8本のロッドの位置図"><span><svg><use href="#expand"/></svg></span></button><figcaption><h3>8本のロッドの位置と向き</h3><p>長さ約1,507 mm、幅762 mmの筐体に、直径16 mmの軸が約158 mm間隔で通ります。軸ごとに引き出し量と角度を測定。握りの明るい筋は、複数の方向から円筒面に戻して5本の象嵌と判断しました。数値は復元モデル上の推定値です。</p></figcaption></figure>
+   <figure><button class="zoomimg" data-paper="map"><img loading="lazy" src="media/paper/map.webp" width="1900" height="1388" alt="部屋の平面と撮影方向"><span><svg><use href="#expand"/></svg></span></button><figcaption><h3>一室の中で視点を変える</h3><p>図の矢印は撮影位置と向きを示しています。書架、休憩席、丸卓の周りをたどると、台の反対側の配置も確認できます。棚の裏、読めない資料、配線には推定が含まれます。</p></figcaption></figure>
+  </div>
+  <figure class="brace"><button class="zoomimg" data-paper="under"><img loading="lazy" src="media/paper/under.webp" width="1296" height="249" alt="横桟の実写、断面修正後、ボルトと接合部の修正後"><span><svg><use href="#expand"/></svg></span></button><figcaption><h3>横桟の表と裏を見分ける</h3><p>脚の間を渡る横桟は、計測点から一番近い面までなら約2 mmの差でした。計測した方向から最初に当たる面を調べ直すと、約31 mmも手前です。板の厚みを考慮して桟を奥へ移し、写真に合わせて上端とボルトを直しました。左から実写、断面の修正後、接合部の修正後です。</p></figcaption></figure>
+
+ </section>
+ </div>
+</main>
+<footer id="sources"><div class="read">
+ <div class="chapter"><div class="num">05　/　CREDITS</div><h2>出典と利用条件</h2></div>
+ <p>原資料　<a href="https://www.eth3d.net/datasets">ETH3D Stereo Benchmark · Kicker</a>　<a href="https://www.eth3d.net/data/kicker_dslr_undistorted.7z">歪み補正済み写真とカメラ</a>　<a href="https://www.eth3d.net/data/kicker_scan_clean.7z">レーザー計測</a></p>
+ <p lang="en">Thomas Schöps, Johannes L. Schönberger, Silvano Galliani, Torsten Sattler, Konrad Schindler, Marc Pollefeys and Andreas Geiger. <cite>A Multi-View Stereo Benchmark with High-Resolution Images and Multi-Camera Videos</cite>. CVPR 2017. <a href="https://www.eth3d.net/">ETH3D・利用条件</a></p>
+ <p>写真は縮小・切り出し・圧縮・注記を行いました。写真、登録カメラ、計測を基に立体を再構築し、CG、比較図、計測図、軽量3Dを作成しています。原資料とここでの翻案部分には <a rel="license" href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja">CC BY-NC-SA 4.0 国際（表示・非営利・継承）</a> が適用されます。共有・改変の際は出典、著者、ライセンス、変更内容を示し、非営利で同条件を引き継いでください。ETH3Dによる公式の復元・監修ではありません。</p>
+ <p>制作　Blender 5.3 · llm-assisted-3d-reconstruction v0.3.2（初版 v0.2.4、改訂 v0.3.1）<br>スキルの <a href="https://github.com/Mistral-Yu/llm-assisted-3d-reconstruction-in-blender">GitHub リポジトリ</a><br>3D表示　<a href="https://threejs.org/">Three.js</a> r181 · <a href="https://meshoptimizer.org/">meshoptimizer</a> 0.25　<a href="notices.txt">ライブラリの著作権表示</a></p>
+ <a href="#top" class="toTop">比較へ戻る ↑</a>
+</div></footer>
+
+<dialog id="helpBox"><div class="dialoghead"><h2>見方と操作</h2><button class="square dismiss" aria-label="閉じる"><svg><use href="#close"/></svg></button></div>
+ <dl><dt>左右を選んで比較</dt><dd>同じ撮影位置の画像を左右に1枚ずつ選びます。中央の境界をドラッグするか、つまみにフォーカスして左右キーで動かせます。端まで動かすと1枚だけを表示できます。左右の矢印ボタンで画像を入れ替えます。</dd>
+ <dt>Blender の表示</dt><dd>CGはCyclesの完成画像です。ワイヤーは細分化・面取りなどを反映したレンダー時の三角形で、盤上のガラスだけを外しています。工程欄の制御辺とは密度が異なります。</dd>
+ <dt>Albedo・Metalness・Roughness</dt><dd>順に、照明を除いた基本色、金属度、粗さです。金属度と粗さは0が黒、1が白です。透明な部品も手前の材質値を表示します。写真から推定してBlenderで設定した値です。</dd>
+ <dt>拡大と移動</dt><dd>＋と−、ダブルタップ、ピンチで左右を同時に拡大縮小。拡大後はドラッグで移動。倍率の表示を押すと位置と境界が戻ります。</dd>
+ <dt>自由視点</dt><dd>「ここから3D」で同じ撮影位置から、自由視点タブでは競技台の全景から始められます。撮影マップからは全31地点を選べます。初回に約6.9 MBを読み込みます。画面をドラッグして見回し、左下のパッドで前後左右、右下の矢印で上下に移動。ピンチやホイールで近づきます。パソコンはW A S Dで移動、QとEで下降・上昇、矢印キーで方向転換。家具の中に入ったときは「元の視点」で戻れます。</dd>
+ <dt>撮影マップ</dt><dd>カメラの位置と向きを示します。橙色の枠は選択したカメラの画角です。ドラッグで室内を回し、拡大して重なる地点を選べます。一覧の「比較」は写真を収録した13地点です。「この位置へ」で室内に入り、自由視点の「撮影位置」でほかのカメラを重ねられます。</dd>
+ <dt>高品質</dt><dd>カメラを止めると周囲の形状を格子状に記録したデータにレイを飛ばし、接触部の影と色の映り込みを段階的に加えます。操作中は軽い描画に戻ります。端末の負荷が高い場合はオフにしてください。</dd>
+ <dt>撮影視点の Three.js</dt><dd>同じ軽量モデルをWebGLで描画した静止画です。自由視点では端末がその場で描画するので、輪郭や反射に少し差が出ます。</dd>
+ </dl>
+ <a href="#sources" id="creditLink">出典と利用条件</a>
+</dialog>
+<dialog id="detail"><div class="dialoghead"><span id="figName"></span><button id="actual">原寸表示</button><button class="square dismiss" aria-label="閉じる"><svg><use href="#close"/></svg></button></div><div id="printArea"><img id="figure" alt=""></div></dialog>
+<script>window.KICKER={"shot":["6502","6504","6503","6489","6487","6497","6505","6509","6506","6493","6491","6512","6516"],"free":["A","H","F","M","S","T","E","G","Q","R"],"stages":["6502","6504","6506","6509"],"titles":{"6502":"握りと茶側のゴール","6504":"白側のゴールと室内","6503":"長辺と選手列","6489":"得点具と競技面","6487":"台と壁面の照明","6497":"台の脚と黄扉","6505":"通路と事務机","6509":"ソファ正面と機器","6506":"打合せと模造紙","6493":"地球儀と奥の書架","6491":"円卓・書架・模造紙","6512":"紙面とキャスター","6516":"音響機器とケーブル","A":"競技台の全景","H":"白チーム側から","F":"ロッドの配置","M":"中盤と反射","S":"選手の成形","T":"木の象嵌","E":"斜脚と脚元","G":"室内全景","Q":"円卓と書架","R":"休憩スペース"},"test":["6491","6496","6505","6512","6517"]}</script>
+<script src="inventory.js"></script>
+<script src="viewer.js"></script>
+</body></html>
