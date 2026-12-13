@@ -692,8 +692,10 @@ header .bar nav{gap:clamp(14px,2.1vw,32px)}
 .language select{display:block;color:#e3f1e9;font:550 13px var(--sans);padding:7px 24px 7px 10px;min-height:36px;min-width:0;border-radius:6px;background:#192623}
 .language svg{width:14px;height:14px;position:absolute;right:6px;pointer-events:none;color:#b6d8ca}
 .language option{background:#192623;color:#e3f1e9}
-#skillLink{display:inline-block;font-weight:600;text-decoration:none;font-size:14px;margin:0 0 6px}
-#skillLink:hover,#skillLink:focus-visible{text-decoration:underline}
+.made-with{font-size:14px;color:var(--text);margin-bottom:6px;text-wrap:pretty}
+.made-with strong{white-space:nowrap}
+#skillLink{font-weight:600;text-decoration:underline;text-underline-offset:.22em;text-decoration-color:#719c8f;white-space:normal;margin:0}
+#skillLink:hover,#skillLink:focus-visible{text-decoration-color:currentColor}
 .study-status p{max-width:96em}
 #plateNote{font-size:13px;margin:8px 0 12px}
 :lang(en) #viewer .categories button{font-size:13px}
@@ -752,7 +754,7 @@ header .bar nav{gap:clamp(14px,2.1vw,32px)}
 }
 
 .study-status.wrap{border-left:0;padding-left:0}
-#skillLink{align-self:flex-start}
+@media(max-width:750px){.made-with{font-size:13px}}
 @media(max-width:560px){
  header .bar .brand .demo{display:block;align-self:flex-start;font-size:10px;line-height:1.45;margin:0;color:var(--accent)}
  header .bar .brand a{position:relative;gap:5px}
