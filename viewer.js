@@ -1,10 +1,59 @@
 (()=>{
 'use strict';
 const data=window.KICKER, $=id=>document.getElementById(id), all=q=>Array.from(document.querySelectorAll(q));
+const langMenu=$('language'), translations=window.KICKER_LANG, languages=['en','ja','zh-CN'];
+const pref='kicker.demo.language';
+const requested=new URL(location.href).searchParams.get('lang');
+let saved='';
+try{saved=localStorage.getItem(pref)}catch{}
+let locale=languages.includes(requested)?requested:languages.includes(saved)?saved:'en';
+const t=n=>translations.messages[n][languages.indexOf(locale)];
+const slots=[];
+const iterator=document.createTreeWalker(document,NodeFilter.SHOW_COMMENT);
+while(iterator.nextNode()){
+ const marker=iterator.currentNode;
+ if(/^i\d+$/.test(marker.data)&&marker.nextSibling?.nodeType===3)
+  slots.push([marker.nextSibling,+marker.data.slice(1)]);
+}
+const attrs=[];
+for(const el of all('[data-i-aria-label],[data-i-alt],[data-i-content],[data-i-placeholder],[data-i-title]')){
+ for(const a of el.attributes)if(a.name.startsWith('data-i-'))attrs.push([el,a.name.slice(7),+a.value]);
+}
+const original=window.KICKER_ARCHIVE;
+const objects=original.objects.map(o=>({...o})),refs={};
+const codes=new Map(translations.messages.map((m,i)=>[m[1],i]));
+function applyLocale(){
+ document.documentElement.lang=langMenu.value=locale;
+ document.title=t(0);
+ const repo='https://github.com/Mistral-Yu/llm-assisted-3d-reconstruction-in-blender';
+ for(const [node,index] of slots)node.nodeValue=t(index);
+ for(const [el,attr,index]of attrs)el.setAttribute(attr,t(index));
+ for(const a of all('a[href^="'+repo+'"]'))a.href=repo+(locale==='en'?'':'/blob/main/README.'+locale+'.md');
+ document.querySelector('[rel=license]').href='https://creativecommons.org/licenses/by-nc-sa/4.0/deed.'+(locale==='zh-CN'?'zh-hans':locale);
+ for(const [k,id]of Object.entries(translations.titles))data.titles[k]=t(id);
+ const lng=locale==='en'?0:1;
+ objects.forEach((o,i)=>{
+  const source=original.objects[i];
+  Object.assign(o,source);
+  if(locale==='ja')return;
+  const [name,title,evidence,measure,limit,points]=translations.records[o.id][lng];
+  Object.assign(o,{name,title,evidence,measure,limit,area:t(codes.get(source.area)),status:t(codes.get(source.status)),features:{}});
+  Object.entries(source.features).forEach(([key,f],j)=>{
+   o.features[key]={...f,what:points[j],note:f.note?translations.notes[f.noteId][lng]:''};
+  });
+ });
+ for(const [key,r] of Object.entries(original.refs)){
+  const [title,where,use]=translations.refs[key];
+  refs[key]=locale==='ja'?r:{...r,title,locator:where[lng],use:use[lng]};
+ }
+}
+applyLocale();
+
 const picture=$('picture'),stack=$('stack'),canvas=$('canvas3d'),rail=$('rail'),status=$('status');
 const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
 const left=$('leftChoice'),right=$('rightChoice');
-const labels={photo:'写真',cg:'CG · Cycles',wire:'ワイヤー',albedo:'Albedo',metalness:'Metalness',roughness:'Roughness',three:'Three.js'};
+function channels(){return {photo:t(194),cg:'CG · Cycles',wire:t(116),albedo:t(269),metalness:t(270),roughness:t(271),three:'Three.js'}}
+const labels=channels();
 for(const sel of [left,right]){
  for(const [k,label] of Object.entries(labels))sel.add(new Option(label,k));
 }
@@ -31,7 +80,7 @@ function railBuild(){
   if(inMap()){
    el.textContent=name(id);
    if(data.shot.includes(id)){
-    const tag=document.createElement('small');tag.textContent='比較';el.append(tag);
+    const tag=document.createElement('small');tag.textContent=t(4);el.append(tag);
    }
    el.addEventListener('click',()=>select(id));rail.append(el);continue;
   }
@@ -55,7 +104,7 @@ function updateHeader(){
  const live=mode==='live';
  $('identifier').textContent=name(key);$('hold').hidden=live||!data.test.includes(key);
  const map=series==='map',tour=series==='tour';
- $('caption').textContent=map?'室内と撮影位置':tour?name(key):data.titles[key];
+ $('caption').textContent=map?t(195):tour?name(key):data.titles[key];
  $('station').textContent=name(key);
  $('mapPhoto').hidden=!data.shot.includes(key);$('mapTools').hidden=!map;
  picture.classList.toggle('overview',map);
@@ -63,18 +112,18 @@ function updateHeader(){
  $('counter').textContent=pad(current()+1)+' / '+pad(ids().length);
  picture.classList.remove('fallback');picture.classList.toggle('live',live);
  $('live').setAttribute('aria-pressed',String(live));
- $('live').innerHTML=icon(live&&!inMap()?'compare':'cube')+'<span>'+(map?'この位置へ':tour?'マップに戻る':live?'比較に戻る':'ここから3D')+'</span>';
+ $('live').innerHTML=icon(live&&!inMap()?'compare':'cube')+'<span>'+(map?t(196):tour?t(197):live?t(198):t(199))+'</span>';
  $('modes').hidden=live;$('liveTools').hidden=!live||map;
  $('layout').hidden=live;$('pilot').hidden=!live||map;$('pad').hidden=!live||map||!padShown;
- const side=mode==='side',toggle=side?'重ねる':'並べる';
+ const side=mode==='side',toggle=side?t(200):t(44);
  $('layout').innerHTML=icon(side?'compare':'tiles')+'<span>'+toggle+'</span>';
  $('layout').title=toggle;$('layout').setAttribute('aria-label',toggle);
- $('zoom').setAttribute('aria-label',live?'元の3D視点に戻す':'境界と倍率を戻す');
- $('out').setAttribute('aria-label',live?'遠ざかる':'縮小');
- $('in').setAttribute('aria-label',live?'近づく':'拡大');
+ $('zoom').setAttribute('aria-label',live?t(201):t(202));
+ $('out').setAttribute('aria-label',live?t(203):t(41));
+ $('in').setAttribute('aria-label',live?t(204):t(43));
  canvas.hidden=!live;stack.hidden=live;
  picture.classList.toggle('side',side);picture.tabIndex=live?-1:0;
- picture.setAttribute('aria-label',(live?'3D表示':'同じ画角の画像')+'　'+name(key)+'　'+$('caption').textContent);
+ picture.setAttribute('aria-label',(live?t(153):t(205))+'　'+name(key)+'　'+$('caption').textContent);
  displayZoom();active();
 }
 function select(id,nextMode=inMap()?series:mode,save=true){
@@ -116,7 +165,7 @@ function cut(i,val){xs[0]=bound(val,0,1);drawCuts()}
 function separator(i,list){
  const b=document.createElement('button');b.className='seam';b.type='button';
  b.innerHTML='<span>'+icon('drag')+'</span>';b.setAttribute('role','slider');b.setAttribute('aria-valuemin','0');b.setAttribute('aria-valuemax','100');
- b.setAttribute('aria-label',labels[list[i]]+'と'+labels[list[i+1]]+'の境界');
+ b.setAttribute('aria-label',labels[list[i]]+t(206)+labels[list[i+1]]+t(207));
  b.addEventListener('keydown',ev=>{
   const move={ArrowLeft:-.025,ArrowRight:.025,ArrowUp:.025,ArrowDown:-.025,Home:-2,End:2};
   if(!(ev.key in move))return;
@@ -136,13 +185,13 @@ function separator(i,list){
 function renderImages(){
  const seq=++waiting;
  const list=subjects();
- 
+
  picture.setAttribute('aria-busy','true');statusLine('');
  stack.style.setProperty('--count',list.length);stack.replaceChildren();
  const pending=list.map((role,i)=>{
   const layer=document.createElement('div');layer.className='layer';
   const im=new Image();im.draggable=false;im.decoding='async';
-  im.alt=data.titles[key]+' ・ '+labels[role];
+  im.alt=data.titles[key]+t(208)+labels[role];
   const box=document.createElement('div');box.className='imgview';box.append(im);
   const tag=document.createElement('span');tag.className='tag '+role;tag.textContent=labels[role];
   layer.append(box,tag);stack.append(layer);
@@ -151,11 +200,11 @@ function renderImages(){
  });
  if(mode==='compare')xs.forEach((_,i)=>stack.append(separator(i,list)));
  drawCuts();transform();
- const timer=setTimeout(()=>{if(waiting===seq)statusLine('画像を読み込み中…')},430);
+ const timer=setTimeout(()=>{if(waiting===seq)statusLine(t(209))},430);
  Promise.all(pending).then(()=>{
   if(seq!==waiting)return;picture.setAttribute('aria-busy','false');
   statusLine('');drawCuts();
- }).catch(()=>{if(seq===waiting){picture.setAttribute('aria-busy','false');statusLine('画像を読み込めませんでした。視点を選び直してください。')}}).finally(()=>clearTimeout(timer));
+ }).catch(()=>{if(seq===waiting){picture.setAttribute('aria-busy','false');statusLine(t(210))}}).finally(()=>clearTimeout(timer));
 }
 function liveSize(){
  if(!model||mode!=='live')return;
@@ -166,7 +215,7 @@ function showFailure(msg){
  picture.setAttribute('aria-busy','false');
  canvas.hidden=true;stack.hidden=false;picture.classList.add('fallback');
  stack.replaceChildren();model?.pause(true);
- statusLine(msg+' 「撮影視点」から撮影画像を見られます。');
+ statusLine(msg+t(211));
 }
 function getViewer(){
  if(loader)return loader;
@@ -174,11 +223,17 @@ function getViewer(){
   const s=document.createElement('script');s.src='room.js';
   s.onload=()=>window.KickerScene?resolve(window.KickerScene):reject(Error('viewer'));s.onerror=()=>reject(Error('load'));
   document.head.appendChild(s);
- }).then(v=>v.start(canvas,msg=>{reported=msg;showFailure('3D表示が中断しました。')})).then(v=>{model=v;return v});
+ }).then(v=>v.start(canvas,msg=>{reported=msg;showFailure(t(212))})).then(async v=>{
+  model=v;v.pause(true);
+  v.pins($('pins').getAttribute('aria-pressed')==='true');
+  try{await v.quality($('quality').getAttribute('aria-pressed')==='true')}
+  catch{$('quality').setAttribute('aria-pressed','false')}
+  return v
+ });
  return loader;
 }
 async function launch(){
- const seq=++waiting;stack.replaceChildren();picture.setAttribute('aria-busy','true');statusLine(model?'':'3Dを準備中…　6.9 MB');
+ const seq=++waiting;stack.replaceChildren();picture.setAttribute('aria-busy','true');statusLine(model?'':t(266));
  try{
   const m=await getViewer();if(seq!==waiting){if(mode!=='live')m.pause(true);return}
   m.pause(false);liveSize();m.move(key,series==='map');
@@ -187,7 +242,7 @@ async function launch(){
  }catch(_){
   if(seq!==waiting)return;
   if(!model)loader=null;
-  showFailure('この環境では3Dを開けませんでした。WebGL 2 対応のブラウザーでお試しください。');
+  showFailure(t(213));
  }
 }
 function transform(){
@@ -197,7 +252,7 @@ function transform(){
  displayZoom();
 }
 function displayZoom(){
- $('zoom').textContent=mode==='live'?'戻す':Number(ratio.toFixed(2))+'×';
+ $('zoom').textContent=mode==='live'?t(214):Number(ratio.toFixed(2))+'×';
  $('out').disabled=mode!=='live'&&ratio<=1;$('in').disabled=mode!=='live'&&ratio>=5;
 }
 function scale(s,x=.5,y=.5){
@@ -285,21 +340,20 @@ $('mapReset').onclick=reset;
 $('mapPhoto').onclick=()=>{left.value='photo';right.value='cg';oldPair=subjects();select(key,'compare')};
 $('frusta').addEventListener('station',ev=>{if(series==='map')select(ev.detail,'map')});
 $('pins').onclick=()=>{
- if(!model)return;
  const on=$('pins').getAttribute('aria-pressed')!=='true';
- $('pins').setAttribute('aria-pressed',String(on));model.pins(on);
+ $('pins').setAttribute('aria-pressed',String(on));model?.pins(on);
 };
 const quality=$('quality');
 quality.onclick=async()=>{
- if(!model)return;
  const on=quality.getAttribute('aria-pressed')!=='true';
+ if(!model){quality.setAttribute('aria-pressed',String(on));return}
  quality.disabled=true;
- try{await model.quality(on);quality.setAttribute('aria-pressed',String(on));quality.textContent='高品質'}
- catch{statusLine('高品質の描画を開始できません。通常表示を続けます。')}
+ try{await model.quality(on);quality.setAttribute('aria-pressed',String(on));quality.textContent=t(26)}
+ catch{statusLine(t(215))}
  finally{quality.disabled=false}
 };
 canvas.addEventListener('samples',({detail:[i,n]})=>{
- quality.textContent=i===n?'高品質 ✓':'高品質 '+Math.round(100*i/n)+'%';
+ quality.textContent=i===n?t(216):i===0?t(26):t(217)+Math.round(100*i/n)+'%';
 });
 $('live').onclick=()=>{if(inMap()){select(key,series==='map'?'tour':'map');return}if(mode==='live')select(shot,prior);else select(shot,'live')};
 const joystick=$('stick'),knob=$('knob'),lift=$('lift');
@@ -341,11 +395,11 @@ function stop(){
 window.addEventListener('blur',stop);document.addEventListener('visibilitychange',()=>{stop();if(!document.hidden&&mode==='live'&&model&&!reported)model.paint()});
 $('pilot').onclick=()=>{
  stop();padShown=!padShown;$('pad').hidden=!padShown;
- $('pilot').setAttribute('aria-pressed',String(padShown));$('pilot').setAttribute('aria-label',padShown?'移動パッドを隠す':'移動パッドを表示')
+ $('pilot').setAttribute('aria-pressed',String(padShown));$('pilot').setAttribute('aria-label',padShown?t(45):t(218))
 };
 function fullscreen(){
  const on=document.body.classList.toggle('immersive'),b=$('full');
- b.setAttribute('aria-pressed',String(on));b.innerHTML=icon(on?'small':'expand');b.setAttribute('aria-label',on?'通常表示へ':'拡大表示');
+ b.setAttribute('aria-pressed',String(on));b.innerHTML=icon(on?'small':'expand');b.setAttribute('aria-label',on?t(219):t(46));
  for(const el of all('header,.study-status,.paper,footer'))el.inert=on;
 
  fit();
@@ -377,12 +431,12 @@ if('IntersectionObserver' in window){
  deferred.forEach(im=>watcher.observe(im));
 }else deferred.forEach(fetchPlate);
 let step=3;
-const notes=[
- '台の外形、斜脚、壁面と家具を先に配置。カメラ位置はこの段階から固定しています。',
- '軸受け、選手、開口、書架と椅子を造形。陰影を見やすくするため中立色で確認しました。',
- '木目や金属、樹脂、ガラスを分け、天井照明の位置と広がりを調整しました。',
- '人形の輪郭と軸の反射、木口の曲面を調整。照明器具、棚の資料やクッションを作り直しました。',
- '編集用メッシュの制御辺です。面取りや細分化の前の形を示し、奥に隠れた線を抑えています。'
+const notes=()=>[
+ t(220),
+ t(221),
+ t(222),
+ t(223),
+ t(224)
 ];
 for(const k of data.stages)$('stageChoice').add(new Option(k+'　'+data.titles[k],k));
 $('stageChoice').value='6504';
@@ -390,26 +444,26 @@ function showStage(){
  const item=$('stageChoice').value;
  for(const b of all('[data-step]'))b.setAttribute('aria-pressed',String(+b.dataset.step===step));
  $('stageImg').src=path(step===4?'control':'step'+step,item);
- $('stageImg').alt=data.titles[item]+' ・ '+all('[data-step]')[step].querySelector('span').textContent;
- $('stageNote').textContent=notes[step];
+ $('stageImg').alt=data.titles[item]+t(208)+all('[data-step]')[step].querySelector('span').textContent;
+ $('stageNote').textContent=notes()[step];
 }
 $('stageChoice').onchange=showStage;
 for(const b of all('[data-step]'))b.onclick=()=>{step=+b.dataset.step;showStage()};
-const figText={rods:'ロッドと選手の配置',map:'室内と撮影位置',under:'横桟の位置と接合部の修正'};
+const figText=()=>({rods:t(225),map:t(195),under:t(226)});
 function openImage(src,title){
  $('figName').textContent=title;$('figure').src=src;$('figure').alt=title;
- $('printArea').classList.remove('actual');$('actual').textContent='原寸表示';$('detail').showModal();
+ $('printArea').classList.remove('actual');$('actual').textContent=t(171);$('detail').showModal();
  $('printArea').scrollTo(0,0);
 }
-for(const el of all('[data-paper]'))el.onclick=()=>openImage(path('paper',el.dataset.paper),figText[el.dataset.paper]);
+for(const el of all('[data-paper]'))el.onclick=()=>openImage(path('paper',el.dataset.paper),figText()[el.dataset.paper]);
 $('stageLift').onclick=()=>openImage($('stageImg').src,$('stageImg').alt);
 $('actual').onclick=$('figure').onclick=()=>{
- const a=$('printArea'),full=a.classList.toggle('actual');$('actual').textContent=full?'全体表示':'原寸表示';
+ const a=$('printArea'),full=a.classList.toggle('actual');$('actual').textContent=full?t(227):t(171);
  if(full)a.scrollTo((a.scrollWidth-a.clientWidth)/2,(a.scrollHeight-a.clientHeight)/2);else a.scrollTo(0,0)
 };
 
 // Album of image observations. Display via textContent, keep external references as links.
-const {objects,refs}=window.KICKER_ARCHIVE;
+
 const itemButtons=new Map(),itemRows=new Map(objects.map(r=>[r.id,r]));
 const filters=[$('area'),$('term')];
 let showing=null;
@@ -430,7 +484,7 @@ function linkTo(k,pt){
  if(a.tagName==='BUTTON'){
   a.type='button';a.className='textlink';
   a.onclick=()=>originalPhoto(k,pt);
-  a.setAttribute('aria-label','DSC_'+k+' の比較を開く');
+  a.setAttribute('aria-label','DSC_'+k+t(228));
  }
  return a;
 }
@@ -438,7 +492,7 @@ function locationList(r){
  const el=$('locationData');
  el.replaceChildren();
  const ns=new Set(r.marks.map(a=>a[0]));
- const intro=node('p','原写真の左上を (0, 0) として、右へ x、下へ y をピクセルで記録。3D座標は競技台を基準にした復元空間で、床が Z = 0 m です。','muted');
+ const intro=node('p',t(229),'muted');
  el.append(intro);
  for(const [index,v] of Object.entries(r.features)){
   const box=node('div',null,'landmark');
@@ -453,54 +507,61 @@ function locationList(r){
   box.append(list);
   if(v.method==='T'){
    box.append(node('div','XYZ  ('+v.xyz.map(n=>n.toFixed(3)).join(', ')+') m','xyz'));
-   box.append(node('p','最大再投影誤差 '+v.res.toFixed(2)+' px　交角 '+v.angle.toFixed(1)+'°　印を2 pxずらしたときの感度 '+v.sensitivity.toFixed(1)+' mm','muted'));
-   if(v.status==='要注意')box.append(node('p','推定の注意点　'+(v.note||'位置は概算です。'),'warn'));
-  }else box.append(node('p',(v.method==='H'?'奥行きは仮定のため座標を省略。':'位置は写真上だけで記録。')+(v.note||''),'muted'));
+   box.append(node('p',t(230)+v.res.toFixed(2)+t(231)+v.angle.toFixed(1)+t(232)+v.sensitivity.toFixed(1)+' mm','muted'));
+   if(v.status==='要注意')box.append(node('p',t(234)+(v.note||t(235)),'warn'));
+  }else box.append(node('p',(v.method==='H'?t(236):t(237))+(v.note||''),'muted'));
   el.append(box);
  }
  const vs=r.views.filter(k=>!ns.has(k));
  if(vs.length){
   const wrap=node('div',null,'otherPhotos');
   for(const k of vs)wrap.append(linkTo(k));
-  el.append(node('p','ほかに物品やその一部を確認した写真','muted'),wrap);
+  el.append(node('p',t(238),'muted'),wrap);
  }
- $('positionTitle').textContent='撮影番号と座標　'+ns.size+'枚に印';
+ $('positionTitle').textContent=t(239)+ns.size+t(240);
 }
+let itemRevision=0;
 function itemDetail(r,rememberUrl=false){
+ const revision=++itemRevision;
  if(showing)itemButtons.get(showing)?.setAttribute('aria-pressed','false');
  showing=r.id;
  itemButtons.get(r.id).setAttribute('aria-pressed','true');
  $('itemID').textContent=r.id+'　/　'+r.area;
  $('itemTitle').textContent=r.name;
  const im=$('itemImage'),camera=r.marks[0][0];
- im.alt=r.name+'　DSC_'+camera+' の一部';im.src=path('items',r.id);
+ im.alt=r.name+'　DSC_'+camera+t(241);im.src=path('items',r.id);
  $('enlargeItem').onclick=()=>openImage(im.src,im.alt);
- $('itemShot').textContent='DSC_'+camera+'　部分';
+ $('itemShot').textContent='DSC_'+camera+t(242);
  const best=r.marks.find(m=>data.shot.includes(m[0]));
  const openKey=best?best[0]:r.views.find(k=>data.shot.includes(k));
  $('seeObject').hidden=!openKey;
  $('seeObject').onclick=()=>originalPhoto(openKey,best);
- $('seeObject').firstChild.nodeValue=(openKey===camera?'比較で見る':openKey+' で見る')+' ';
+ $('seeObject').firstChild.nextSibling.nodeValue=(!openKey||openKey===camera?t(99):openKey+t(243))+' ';
  const col=$('itemText');col.replaceChildren();
  const dd=node('dl');
- for(const [label,s] of [[r.status,r.title],['識別の手掛かり',r.evidence],['寸法・位置',r.measure],['判別の限界',r.limit]]){
+ for(const [label,s] of [[r.status,r.title],[t(244),r.evidence],[t(245),r.measure],[t(246),r.limit]]){
   dd.append(node('dt',label),node('dd',s));
  }
  col.append(dd);
  $('positions').open=false;$('references').open=false;
  locationList(r);
  $('references').hidden=!r.sources.length;
- $('refTitle').textContent='照合資料　'+r.sources.length+'件';
+ $('refTitle').textContent=t(247)+r.sources.length+(locale==='en'?'':t(248));
  $('booklist').replaceChildren();
  for(const key of r.sources){
   const s=refs[key],row=node('div'),a=node('a',s.title);
   a.href=s.url;a.target='_blank';a.rel='noreferrer noopener';
   row.append(a,node('small',s.use+'　/　'+s.locator));$('booklist').append(row);
  }
- if(rememberUrl){try{history.replaceState(null,'','#item/'+r.id)}catch(_){}}
+ if(rememberUrl)queueMicrotask(()=>{
+  if(revision===itemRevision)try{history.replaceState(null,'','#item/'+r.id)}catch{}
+ });
 }
 function simplify(s){return s.normalize('NFKC').toLowerCase().replace(/[\s_・‐‑–—-]+/g,'')}
 const searchTexts=new Map();
+function catalogLabels(){
+$('area').length=1;$('objectList').replaceChildren();
+itemButtons.clear();searchTexts.clear();
 for(const area of new Set(objects.map(r=>r.area)))$('area').add(new Option(area,area));
 for(const r of objects){
  const b=node('button');b.type='button';b.dataset.item=r.id;b.setAttribute('aria-pressed','false');b.setAttribute('aria-controls','specimen');
@@ -509,13 +570,15 @@ for(const r of objects){
  b.append(img,text);
  b.onclick=()=>{itemDetail(r,true);if(matchMedia('(max-width:750px)').matches&&$('itemTitle').getBoundingClientRect().bottom>innerHeight*.7)$('specimen').scrollIntoView({block:'start'})};
  itemButtons.set(r.id,b);$('objectList').append(b);
- searchTexts.set(r.id,simplify([r.id,r.name,r.area,r.title,r.status,r.evidence,...r.views.map(k=>'DSC_'+k)].join(' ')));
+ searchTexts.set(r.id,simplify([r.id,r.name,r.area,r.title,r.status,r.evidence,...translations.records[r.id].flat().slice(0,12),original.objects[objects.indexOf(r)].name,...r.views.map(k=>'DSC_'+k)].join(' ')));
 }
+}
+catalogLabels();
 function filterItems(prefer=null){
  const [area,term]=filters.map(t=>t.value),words=term.trim().split(/\s+/).map(simplify);
  const found=objects.filter(r=>(!area||r.area===area)&&words.every(t=>searchTexts.get(r.id).includes(t)));
  for(const r of objects)itemButtons.get(r.id).hidden=!found.includes(r);
- $('hits').textContent=found.length+' / '+objects.length+' 項目';
+ $('hits').textContent=found.length+' / '+objects.length+t(249);
  $('clearSearch').hidden=!(area||term);
  $('noResult').hidden=!!found.length;$('specimen').hidden=!found.length;
  $('objectList').hidden=!found.length;
@@ -525,9 +588,9 @@ function filterItems(prefer=null){
   box.scrollTop=b.offsetTop-10;
  }
 }
-for(const el of filters)el.addEventListener(el.tagName==='SELECT'?'change':'input',()=>{filterItems();if(location.hash.startsWith('#item/'))history.replaceState(null,'','#catalog')});
+for(const el of filters)el.addEventListener(el.tagName==='SELECT'?'change':'input',()=>{filterItems();if(location.hash.startsWith('#item/'))try{history.replaceState(null,'','#catalog')}catch{}});
 function clearFilter(){filters.forEach(el=>el.value='');filterItems()}
-$('clearSearch').onclick=()=>{clearFilter();$('term').focus({preventScroll:true});if(location.hash.startsWith('#item/'))history.replaceState(null,'','#catalog')};
+$('clearSearch').onclick=()=>{clearFilter();$('term').focus({preventScroll:true});if(location.hash.startsWith('#item/'))try{history.replaceState(null,'','#catalog')}catch{}};
 function itemRoute(){
  const id=location.hash.split('/')[1];
  if(location.hash.startsWith('#item/')&&itemRows.has(id)){
@@ -554,4 +617,24 @@ function route(){
 }
 window.addEventListener('hashchange',route);railBuild();showStage();
 if(!route())select(key,'compare',false);
+langMenu.onchange=()=>{
+ locale=langMenu.value;
+ try{localStorage.setItem(pref,locale)}catch{}
+ const url=new URL(location.href);url.searchParams.set('lang',locale);
+ try{history.replaceState(null,'',url)}catch{}
+ const area=$('area').selectedIndex,open=$('positions').open,refsOpen=$('references').open;
+ applyLocale();Object.assign(labels,channels());
+ for(const select of [left,right])for(const option of select.options)option.text=labels[option.value];
+ for(const option of $('stageChoice').options)option.text=option.value+'　'+data.titles[option.value];
+ showStage();catalogLabels();$('area').selectedIndex=area;
+ filterItems(showing);$('positions').open=open;$('references').open=refsOpen;
+ const fallback=picture.classList.contains('fallback');
+ railBuild();updateHeader();
+ $('pilot').setAttribute('aria-label',padShown?t(45):t(218));
+ if(mode!=='live')renderImages();
+ else if(fallback)showFailure(t(213));
+ else if(!model)statusLine(t(266));
+ quality.textContent=quality.getAttribute('aria-pressed')==='true'&&canvas.dataset.samples>1?t(216):t(26);
+ fit();
+};
 })();
