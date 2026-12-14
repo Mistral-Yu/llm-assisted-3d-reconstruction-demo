@@ -185,6 +185,7 @@ function separator(i,list){
  return b;
 }
 function renderImages(){
+ endLoad();
  const seq=++waiting;
  const list=subjects();
 
@@ -212,41 +213,97 @@ function liveSize(){
  if(!model||mode!=='live')return;
  const b=canvas.getBoundingClientRect();if(b.width>1&&b.height>1)model.resize(b.width,b.height,window.devicePixelRatio||1)
 }
+// Show milestones we can actually observe. The active section moves while the
+// native script loader, GPU compiler or lighting pass is still working.
+const loading=$('load3d'),bar=$('loadBar'),line=$('loadText');
+const scan=$('scan'),quality=$('quality');
+let initStep=0,initFraction=0,job=null,scanReady=false;
+const paintUI=()=>new Promise(done=>requestAnimationFrame(()=>setTimeout(done,0)));
+function refreshLoad(){
+ if(!job||mode!=='live'||reported){loading.hidden=true;return}
+ const {kind,step,fraction}=job;
+ const count=kind==='init'?5:kind==='switch'?1:2;
+ const label=kind==='init'?284+step:kind==='switch'||step===1?288:kind==='scan'?289:287;
+ line.textContent=t(label);
+ $('loadIndex').textContent=count>1?(step+1)+' / '+count:'';
+ bar.setAttribute('aria-valuemax',count);
+ bar.setAttribute('aria-valuenow',step+fraction);
+ bar.setAttribute('aria-valuetext',line.textContent);
+ bar.style.setProperty('--done',(step+fraction)*100/count+'%');
+ bar.style.setProperty('--active',(1-fraction)*100/count+'%');
+ loading.dataset.kind=kind;loading.hidden=false;
+}
+function beginLoad(kind){
+ const id={kind,step:kind==='init'?initStep:0,fraction:kind==='init'?initFraction:0};
+ job=id;
+ if(kind==='init'){
+  loading.style.setProperty('--preview','url("'+path('thumb',views3D.includes(key)?key:'G')+'")');
+ }
+ refreshLoad();return id;
+}
+function endLoad(id){
+ if(id&&id!==job)return;
+ job=null;loading.hidden=true;
+}
+async function stepLoad(id,step,fraction=0){
+ if(job!==id||!job)return;
+ job.step=step;job.fraction=fraction;refreshLoad();
+ await paintUI();
+}
+async function initialStep(step,fraction=0){
+ initStep=step;initFraction=fraction;
+ if(job?.kind==='init')await stepLoad(job,step,fraction);
+}
 function showFailure(msg){
  if(mode!=='live')return;
- picture.setAttribute('aria-busy','false');
+ endLoad();picture.setAttribute('aria-busy','false');
  canvas.hidden=true;stack.hidden=false;picture.classList.add('fallback');
  stack.replaceChildren();model?.pause(true);
  statusLine(msg+t(211));
 }
 function getViewer(){
  if(loader)return loader;
+ scan.disabled=quality.disabled=true;
  loader=new Promise((resolve,reject)=>{
-  const s=document.createElement('script');s.src='room.js?v=ls236016';
-  s.onload=()=>window.KickerScene?resolve(window.KickerScene):reject(Error('viewer'));s.onerror=()=>reject(Error('load'));
+  const s=document.createElement('script');s.src='room.js?v=8ef5717f32';
+  s.onload=()=>window.KickerScene?resolve(window.KickerScene):reject(Error('viewer'));
+  s.onerror=()=>{s.remove();reject(Error('download'))};
   document.head.appendChild(s);
- }).then(v=>v.start(canvas,msg=>{reported=msg;showFailure(t(212))})).then(async v=>{
-  model=v;v.pause(true);
-  v.pins($('pins').getAttribute('aria-pressed')==='true');
-  try{await v.quality($('quality').getAttribute('aria-pressed')==='true')}
-  catch{$('quality').setAttribute('aria-pressed','false')}
-  return v
- });
+ }).then(async module=>{
+  await initialStep(1);
+  const v=await module.start(canvas,msg=>{reported=msg;showFailure(t(212))},false,initialStep);
+  v.pause(true);
+  await initialStep(3);
+  try{await v.quality(quality.getAttribute('aria-pressed')==='true',initialStep)}
+  catch{quality.setAttribute('aria-pressed','false')}
+  await initialStep(4);
+  model=v;
+  return v;
+ }).catch(e=>{loader=null;initStep=initFraction=0;throw e})
+ .finally(()=>{scan.disabled=quality.disabled=false});
  return loader;
 }
 async function launch(){
- const seq=++waiting;stack.replaceChildren();picture.setAttribute('aria-busy','true');statusLine(model?'':t(266));
+ const seq=++waiting;
+ stack.replaceChildren();picture.setAttribute('aria-busy','true');statusLine('');
+ model?.pause(true,true);
+ const task=beginLoad(model?'switch':'init');
  try{
-  const m=await getViewer();if(seq!==waiting){if(mode!=='live')m.pause(true);return}
-  m.pause(false);liveSize();m.move(key,series==='map');
+  const m=await getViewer();if(seq!==waiting)return;
   if(reported)throw Error('webgl');
-  picture.setAttribute('aria-busy','false');statusLine('');displayZoom();
- }catch(_){
+  if(task.kind==='switch')await paintUI();
   if(seq!==waiting)return;
-  if(!model)loader=null;
-  showFailure(t(213));
+  m.pins($('pins').getAttribute('aria-pressed')==='true');
+  m.pause(false);liveSize();m.move(key,series==='map');
+  await paintUI();
+  if(seq!==waiting||reported)return;
+  picture.setAttribute('aria-busy','false');endLoad(task);displayZoom();
+ }catch(e){
+  if(seq!==waiting)return;
+  showFailure(e.message==='download'?t(290):t(213));
  }
 }
+
 function transform(){
  const lim=(ratio-1)/2;panX=bound(panX,-lim,lim);panY=bound(panY,-lim,lim);
  for(const a of all('.imgview'))a.style.transform='translate('+panX*100+'%,'+panY*100+'%) scale('+ratio+')';
@@ -345,7 +402,6 @@ $('pins').onclick=()=>{
  const on=$('pins').getAttribute('aria-pressed')!=='true';
  $('pins').setAttribute('aria-pressed',String(on));model?.pins(on);
 };
-const scan=$('scan');
 function getScan(){
  return new Promise((resolve,reject)=>{
   const s=document.createElement('script');
@@ -359,29 +415,38 @@ function getScan(){
  });
 }
 scan.onclick=async()=>{
+ if(!model||reported)return;
  const on=scan.getAttribute('aria-pressed')!=='true';
- scan.disabled=true;
- scan.setAttribute('aria-busy','true');
- if(!reported&&status.textContent===t(279))statusLine('');
+ const first=on&&!scanReady,task=beginLoad(first?'scan':'switch');
+ scan.disabled=quality.disabled=true;scan.setAttribute('aria-busy','true');
+ statusLine('');
  try{
-  const v=await getViewer();
-  await v.scan(on,getScan);
+  await paintUI();
+  await model.scan(on,async()=>{
+   const data=await getScan();
+   await stepLoad(task,1);
+   return data;
+  });
+  if(on)scanReady=true;
   scan.setAttribute('aria-pressed',String(on));
  }catch{
   if(mode==='live'&&series!=='map'&&!reported)statusLine(t(279));
  }finally{
-  scan.disabled=false;scan.removeAttribute('aria-busy');
+  paintUI().then(()=>endLoad(task));scan.disabled=quality.disabled=false;scan.removeAttribute('aria-busy');
  }
 };
-
-const quality=$('quality');
 quality.onclick=async()=>{
+ if(!model||reported)return;
  const on=quality.getAttribute('aria-pressed')!=='true';
- if(!model){quality.setAttribute('aria-pressed',String(on));return}
- quality.disabled=true;
- try{await model.quality(on);quality.setAttribute('aria-pressed',String(on))}
- catch{statusLine(t(215))}
- finally{quality.disabled=false}
+ const task=beginLoad(on&&!canvas.dataset.shadowLights?'lighting':'switch');
+ quality.disabled=scan.disabled=true;statusLine('');
+ try{
+  await paintUI();
+  await model.quality(on,(_,part)=>stepLoad(task,0,part));
+  quality.setAttribute('aria-pressed',String(on));
+  if(task.kind==='lighting')await stepLoad(task,1);
+ }catch{if(!reported&&mode==='live')statusLine(t(215))}
+ finally{paintUI().then(()=>endLoad(task));quality.disabled=scan.disabled=false}
 };
 $('live').onclick=()=>{if(inMap()){select(key,series==='map'?'tour':'map');return}if(mode==='live')select(shot,prior);else select(shot,'live')};
 const joystick=$('stick'),knob=$('knob'),lift=$('lift');
@@ -675,7 +740,7 @@ langMenu.onchange=()=>{
  $('pilot').setAttribute('aria-label',padShown?t(45):t(218));
  if(mode!=='live')renderImages();
  else if(fallback)showFailure(t(213));
- else if(!model)statusLine(t(266));
+ else refreshLoad();
  fit();
 };
 })();
