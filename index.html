@@ -1,13 +1,13 @@
 <!doctype html>
-<html lang="en">
+<html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101716">
-<title>LLM-Assisted 3D Reconstruction Demo</title>
-<meta id="description" name="description" content="Explore an ETH3D room reconstructed from 31 photos with the LLM-Assisted 3D Reconstruction skill. Compare photographs, renders and material passes, then inspect 92 inventory records." data-i-content="1">
+<title>Certosa del Galluzzo · Kicker | LLM-Assisted 3D Reconstruction</title>
+<meta id="description" name="description" content="Certosa del Galluzzo · Kicker | Photographs and editable reconstructions in Blender and Three.js.">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="kicker.css?v=9897fb402c">
+<link rel="stylesheet" href="archive.css?v=c6ad7a217a">
 </head>
 <body>
 <svg width="0" height="0" aria-hidden="true" class="sprites" xmlns="http://www.w3.org/2000/svg">
@@ -35,10 +35,210 @@
 </div></header>
 <aside class="study-status wrap" aria-label="Project status" data-i-aria-label="10">
  <div class="made-with"><!--i281-->We built this demo in Codex with <strong>GPT-6.3 Astra</strong><!--i282--> and the <a id="skillLink" href="https://github.com/Mistral-Yu/llm-assisted-3d-reconstruction-in-blender"><!--i267-->LLM-Assisted 3D Reconstruction</a><!--i283--> skill.</div>
- <p><strong><!--i11-->Work in progress. </strong><!--i12-->We modeled the scene while refining the skill. Most inventory work and product research came later, so some shapes and materials are approximate. <a href="#history"><!--i13-->Project history</a></p>
+ <p><strong><!--i11-->Work in progress. </strong><span data-tr="sharedCaveat">Kickerの物品の一覧化と型番調査は主にモデリング後に行いました。形状や材質には改善の余地があります。</span> <a id="projectHistory" href="#a-process"><!--i13-->Project history</a></p>
 </aside>
-
+<div class="tabs wrap" role="tablist" aria-label="Scene" data-label="scene">
+ <button id="tab-a" data-history="a-process" role="tab" aria-controls="abbey" aria-selected="true"><span>1.</span><span data-tr="monastery">ガッルッツォ修道院</span></button>
+ <button id="tab-k" data-history="history" role="tab" aria-controls="kicker" aria-selected="false" tabindex="-1"><span>2.</span>Kicker</button>
+</div>
 <main>
+<div id="abbey" role="tabpanel" aria-labelledby="tab-a">
+
+<div class="wrap place" role="group" aria-labelledby="venue">
+ <h2 id="venue">Certosa del Galluzzo</h2>
+ <span data-tr="courtyard">大回廊　フィレンツェ</span>
+ <a href="#a-research" data-tr="journal">大回廊の細部を読む</a>
+</div>
+
+ <section id="a-viewer" class="wrap" aria-label="Compare matching views" data-i-aria-label="14">
+  <div class="workspace">
+   <div class="heading">
+    <div class="titleblock"><div class="sourcekey"><span id="a-identifier">4_CG_059</span><span id="a-hold" hidden data-tr="reserved">検品用</span></div><h2 id="a-caption">Certosa del Galluzzo</h2></div>
+    <button id="a-live" aria-pressed="false"><svg><use href="#cube"/></svg><span><!--i17-->Free view</span></button>
+   </div>
+   <div class="toptools">
+    <div id="a-modes" aria-label="Image pair" data-i-aria-label="18">
+     <label class="channel"><span><!--i19-->L</span><select id="a-leftChoice" aria-label="Left image" data-i-aria-label="20"></select><svg><use href="#pick"/></svg></label>
+     <button id="a-swap" class="square" aria-label="Swap images" title="Swap images" data-i-aria-label="21" data-i-title="21"><svg viewBox="0 0 24 24"><path d="M3 8h17l-4-4M21 16H4l4 4"/></svg></button>
+     <label class="channel"><span><!--i22-->R</span><select id="a-rightChoice" aria-label="Right image" data-i-aria-label="23"></select><svg><use href="#pick"/></svg></label>
+    </div>
+    <div id="a-liveTools" hidden><span>Three.js</span><button id="a-pins" aria-pressed="false"><!--i24-->Cameras</button><button type="button" id="a-revised" data-tr="revision" aria-pressed="true"></button><button type="button" id="a-scan" hidden disabled></button><button id="a-quality" aria-pressed="true"><!--i26-->High quality</button><button type="button" id="a-skyToggle" aria-controls="a-skySettings" aria-expanded="false" data-label="skySettings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.6"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2.1 2.1m11.4 11.4 2.1 2.1m0-15.6-2.1 2.1M6.3 17.7l-2.1 2.1"/></svg><span data-tr="skySettings">時刻と天気</span></button><label class="exposure">EV<input data-label="compensate" type="range" min="-2.0" max="2" step=".1" value="0" id="a-dose"></label><button id="a-home3" aria-label="Reset view" data-i-aria-label="27"><svg><use href="#reset"/></svg><span><!--i27-->Reset view</span></button>
+     <div id="a-skySettings" role="group" data-label="skySettings" hidden>
+      <label class="sun-time" for="a-sunTime"><span data-tr="skyTime">時刻</span><input id="a-sunTime" type="time" step="60"></label>
+      <input id="a-sunRange" data-label="skyTime" type="range" min="0" max="1439" value="610" step="1">
+      <label class="sun-weather"><span data-tr="skyWeather">天気</span><select id="a-weather">
+       <option value="photo" data-tr="skySunlit">快晴（撮影時）</option>
+       <option value="broken" data-tr="skyBroken">晴れ時々曇り</option><option value="grey" data-tr="skyGrey">曇り</option>
+      </select></label>
+      <div class="sun-return"><output id="a-skyState" for="a-sunTime a-sunRange a-weather"></output>
+      <button type="button" id="a-skyReset" data-tr="skyReset">写真の光に戻す</button></div>
+     </div>
+    </div>
+    <div id="a-mapTools" hidden><span id="a-station"></span><button id="a-mapPhoto"><!--i28-->Compare photo</button><button id="a-mapReset"><svg><use href="#reset"/></svg><span data-tr="mapFit">全景</span></button></div>
+   </div>
+   <div id="a-picture" tabindex="0" aria-label="Image comparison" aria-busy="true" data-i-aria-label="30">
+    <div id="a-stack"></div>
+    <canvas id="a-canvas3d" tabindex="0" aria-label="Free view. Drag to look around. Move with WASD, use Q and E for height and the arrow keys to turn." hidden data-i-aria-label="31"></canvas>
+    <canvas id="a-frusta" hidden aria-hidden="true"></canvas>
+    <div id="a-pad" hidden>
+      <div id="a-stick" role="group" aria-label="Move horizontally" data-i-aria-label="32">
+       <button data-walk="0,1" aria-label="Forward" data-i-aria-label="33"><svg><use href="#right"/></svg></button>
+       <button data-walk="-1,0" aria-label="Move left" data-i-aria-label="34"><svg><use href="#left"/></svg></button>
+       <button data-walk="1,0" aria-label="Move right" data-i-aria-label="35"><svg><use href="#right"/></svg></button>
+       <button data-walk="0,-1" aria-label="Backward" data-i-aria-label="36"><svg><use href="#right"/></svg></button>
+       <span id="a-knob"></span>
+      </div>
+      <div id="a-lift">
+       <button data-rise="1" aria-label="Move up" data-i-aria-label="37"><svg><use href="#right"/></svg></button>
+       <button data-rise="-1" aria-label="Move down" data-i-aria-label="38"><svg><use href="#right"/></svg></button>
+      </div>
+    </div>
+    <div id="a-load3d" hidden>
+     <div class="loadCard">
+      <div class="loadRow"><span id="a-loadText" role="status"></span><span id="a-loadIndex" aria-hidden="true"></span></div>
+      <div id="a-loadBar" role="progressbar" aria-labelledby="a-loadText" aria-valuemin="0"></div>
+     </div>
+    </div>
+    <div id="a-status" role="status" hidden></div>
+   </div>
+   <div class="bottomtools">
+    <div class="pager"><button id="a-prev" class="square" aria-label="Previous view" data-i-aria-label="39"><svg><use href="#left"/></svg></button><output id="a-counter">01 / 13</output><button id="a-next" class="square" aria-label="Next view" data-i-aria-label="40"><svg><use href="#right"/></svg></button></div>
+    <div class="zoomtools">
+     <button id="a-out" class="square" aria-label="Zoom out" data-i-aria-label="41"><svg><use href="#minus"/></svg></button><button id="a-zoom" aria-label="Reset view" data-i-aria-label="42">1×</button><button id="a-in" class="square" aria-label="Zoom in" data-i-aria-label="43"><svg><use href="#plus"/></svg></button>
+    </div>
+    <div class="screenbtn">
+     <button id="a-layout" aria-label="Side by side" title="Side by side" data-i-aria-label="44" data-i-title="44"><svg><use href="#tiles"/></svg><span><!--i44-->Side by side</span></button>
+     <button id="a-pilot" class="square" aria-label="Hide movement pad" aria-pressed="true" hidden data-i-aria-label="45"><svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg></button>
+     <button class="square" id="a-full" aria-label="Full screen" aria-pressed="false" data-i-aria-label="46"><svg><use href="#expand"/></svg></button>
+    </div>
+   </div>
+  </div>
+  <aside aria-label="Choose a viewpoint" data-i-aria-label="47">
+   <div class="categories" role="group" aria-label="View mode" data-i-aria-label="48"><button data-series="shot" aria-pressed="true"><!--i49-->Photos<small id="shotCount"></small></button><button data-series="free" aria-pressed="false"><!--i17-->Free view<small>3D</small></button><button data-series="map" aria-pressed="false"><!--i50-->Map</button></div>
+   <div id="a-rail" tabindex="0" aria-label="Viewpoints" data-i-aria-label="51"></div>
+  </aside>
+  <div class="footline"><a href="#a-sources">Pellis et al. · 2025 <span>·</span> CC BY 4.0</a><a href="#a-results"><!--i53-->View results <svg><use href="#pick"/></svg></a></div>
+ </section>
+
+<div class="paper">
+<section class="read" id="a-results">
+ <div class="chapter"><div class="num">01　/　VALIDATION</div><h2 data-tr="result">写真と重なる範囲</h2></div>
+ <p class="lead" data-tr="scope">撮影者が歩いたのは主に大回廊の二辺です。そこから見えた庭と墓域、向かいの建物、さらに木扉の向こうに細くのぞく別の庭までを模型にしました。</p>
+ <div id="a-accuracy"></div>
+ <p class="muted" data-tr="versionInfo">検品166視点と基本の面数はAの記録です。自由視点は、石枠と表面色、入口の球とホース、西回廊の持送り10か所を更新したEで開きます。「改訂版」をオフにするとAに戻ります。どちらもWeb用にテクスチャを軽量化しました。下の比較ではEの20視点も選べます。</p>
+ <figure class="sequence">
+  <div id="a-findings"></div>
+  <figcaption class="muted" data-tr="inspect">各組を選ぶと、同じ視点を拡大して確認できます。左が写真、右がCyclesです。</figcaption>
+ </figure>
+ <p data-tr="error">ヴォールトの稜線、床の割付、アーチの間隔を目印に比較できます。葉の重なり、浮彫、碑文、日向の石、芝に落ちる影には差が残ります。</p>
+ <details id="a-audit">
+  <summary data-tr="theTable">検品した166枚を見比べる</summary>
+  <div class="a-lookup">
+   <button id="a-revPrev" data-label="reviewPrev">‹</button>
+   <select id="a-revPick" data-label="reviewImage"></select>
+   <button id="a-revNext" data-label="reviewNext">›</button>
+   <span id="a-revFlag" role="status"></span>
+  </div>
+  <div id="a-revPlates"></div>
+  <div class="a-auditAction">
+   <button class="textlink" id="a-revVisit" data-tr="beforeStep">この撮影位置から3Dを見る</button>
+   <a href="cg/validation.csv" download><span data-tr="numbers">全166枚の誤差とSSIM</span>　CSV ↓</a>
+  </div>
+ </details>
+ <details class="a-supplement" id="a-boundary">
+  <summary data-tr="depthTest">奥行きと輪郭を検証する</summary>
+  <p data-tr="depthText">検品写真と制作写真の間で77,873点の奥行きを三角測量で推定しました。モデルに当たった視線で奥行きの差の絶対値は中央値33 mm、90パーセンタイル321 mm。1,526点はモデルに当たりませんでした。模様の取り違え、遮蔽やカメラの誤差が含まれ、寸法の保証には使えません。</p>
+  <div id="a-edgeRow"></div>
+  <p data-tr="edgeText">1936×1296画素の検査で、近い向きの写真の線が4画素以内にあるCGの輪郭を水色、それ以外を橙で示します。左の数値は一致率、右は輪郭を両側に32画素ずらしたときの平均です。236の生垣では、ずらしても葉の線に重なります。</p>
+  <p class="muted" data-tr="evTest">露出補正を0、ホワイトバランスを等倍に戻すと、Cyclesの平均絶対誤差は16.58から30.37になりました。画面全体の誤差は、光やカメラの応答にも左右されます。</p>
+  <a class="a-surfaceList" href="cg/geometry.csv" download><span data-tr="geoList">撮影位置ごとの奥行きと輪郭の結果</span>　CSV ↓</a>
+ </details>
+</section>
+<section class="read" id="a-catalog">
+ <div class="chapter"><div class="num">02　/　INVENTORY</div><h2 data-tr="catalog">大回廊の部位台帳</h2></div>
+ <p data-tr="browse">44項目から部位を選ぶと根拠写真を確認できます。寸法は推定値です。北と西の柱列が交わる床面を原点とし、模型上の東をX、北をYとしています。</p>
+ <div class="seek">
+  <label><span data-tr="zone">場所</span><select id="a-region"></select></label>
+  <label><span data-tr="find">検索</span><input type="search" autocomplete="off" id="a-search"></label>
+  <button id="a-clear" data-tr="clear">クリア</button>
+ </div>
+ <div class="a-tally"><output id="a-count" aria-live="polite"></output><a id="a-csv" download>CSV ↓</a><a id="a-md" download>Markdown ↓</a></div>
+ <div class="roster">
+  <div class="roll" tabindex="0" data-label="catalog" id="a-roll"></div>
+  <article class="folio" id="a-entry"></article>
+ </div>
+</section>
+<section class="read" id="a-process">
+ <div class="chapter"><div class="num">03　/　PROCESS</div><h2 data-tr="process">撮影位置から一枚の石まで</h2></div>
+ <p data-tr="purpose">建物の形、表面の色、照明を別々に編集できるように残しました。別の写真が見つかれば、戸口の奥行きや石の縁の読み方を改めて確かめられます。</p>
+ <div class="split-prose">
+  <div><h3 data-tr="cameraH">カメラの向きを確かめる</h3><p data-tr="cameraP">元の画素配列で複数の写真の輪郭と対応点を照合すると、歪み補正を重ねるよりもピンホール投影のほうが合いました。描画はセンサー座標で行い、表示時に682枚を左へ90度回転しました。</p><p data-tr="scaleP">支給の変換行列からカメラをメートル単位の点群に合わせ、壁と床の断面で縮尺を調整しました。文献の回廊寸法とも照合しています。柱心、壁面、軒先で測る端が違うため、寸法の一致には幅があります。</p></div>
+  <div><button class="geoplate" id="a-geo"><img loading="lazy" decoding="async" src="cg/diagrams/plan.webp" data-label="geo" alt="" width="1152" height="900"></button><p class="muted" data-tr="geo">撮影位置の平面図。濃い点が作業用、橙の輪が検品用です。線は柱列と園路の位置を示します。</p></div>
+ </div>
+ <div class="phases">
+  <div class="phaseSelect"><h3 data-tr="phaseH">形と材質を分けて見る</h3>
+   <label><span data-tr="viewpoint">視点</span><select id="a-photoselect"></select></label>
+   <div id="a-passTrack"><button id="a-passLeft" type="button" data-label="passPrev">‹</button>
+    <div id="a-phase" role="group" data-label="phaseH"></div>
+    <button id="a-passRight" type="button" data-label="passNext">›</button></div>
+    <p id="a-explain" aria-live="polite"></p>
+    <button type="button" class="textlink" id="a-bracket" data-tr="bracket3D">壁の彫刻を3Dで見る ↗</button>
+  </div>
+  <button id="a-expand"><img id="a-phaseImage" alt="" loading="lazy" width="968" height="648"></button>
+ </div>
+ <p data-tr="coat">面ごとに写る大きさ、角度、遮りを比べ、小窓などでは細部の鮮鋭度も測りました。入射光、露出、周辺減光を見積もり、複数の視点で整合する色の変化をUV上に集めました。石の33面では色の濃淡から微細な凹凸の向きも推定しています。色には光や位置合わせの影響が一部残ります。</p>
+ <a class="a-surfaceList" href="cg/surfaces.csv" download><span data-tr="surfaceList">部材と写真から引く717区画の一覧</span>　CSV ↓</a>
+ <details id="a-finishes" class="a-supplement">
+  <summary data-tr="finishH">扉、小窓の石枠、石飾りを見比べる</summary>
+  <p data-tr="finishP">検品後、制作写真から木部や石の色むらを取り出して加えたのがBです。Cではさらに小窓4か所の石枠を作り直し、色を取り直しました。自由視点で「改訂版」を切り替えると変更箇所を見比べられます。上部の写真比較と166枚の検品結果には当初のAを残しました。</p>
+  <div class="a-lookup">
+   <button id="a-fPrev" type="button" data-label="fPrev">‹</button>
+   <select id="a-fChoice" data-label="finishH"></select>
+   <button id="a-fNext" type="button" data-label="fNext">›</button>
+   <span id="a-fRole" role="status"></span>
+  </div>
+  <div id="a-fPlates"></div>
+  <p id="a-fNote" class="muted"></p>
+  <button id="a-fTravel" class="textlink" data-tr="fTravel" type="button"></button>
+ </details>
+ <p data-tr="light">写真番号に合わせて太陽の向き、時計の針、扉の状態が変わります。主扉の右側と西の隅の扉には開いた状態と閉じた状態があります。庭の向こうの東側の扉が半開きに見える箇所は推定です。写真番号だけでは変化した時刻は分かりません。</p>
+</section>
+<section class="read" id="a-archive">
+ <div class="chapter"><div class="num">04　/　ARCHIVE</div><h2 data-tr="extent">保存した範囲と推定した範囲</h2></div>
+ <div class="split-prose">
+  <div><h3 data-tr="included">カメラが通った場所</h3><p data-tr="incP">北と西の通路は、床の目地から天井まで柱間ごとに照合しました。園路、墓域、井戸が中庭越しの眺めをつなぎます。上方では二つの鐘楼、妻壁、煙突、その向こうの木々まで輪郭を追いました。</p></div>
+  <div><h3 data-tr="uncertain">庭の向こうと壁の裏側</h3><p data-tr="uncP">南と東の回廊は遠景です。屋根や開口、柱列は遠くの輪郭と、手前で繰り返す形から補いました。建物の裏側や写っていない室内、撮影範囲の外は未完成です。自由視点で裏に回ると、その境界も確認できます。</p></div>
+ </div>
+ <div id="a-mesh"></div>
+ <p class="muted" data-tr="bounds">対象は写真に写った大回廊です。彫刻の意匠、碑文、推定寸法を保存修復に使う際には、現地での確認が必要です。</p>
+ <div class="more"><a href="#a-sources" data-tr="creditH">出典と利用条件</a><a href="#a-research" data-tr="journal">大回廊の細部を読む</a><a href="#a-viewer"><!--i155-->Back to viewer ↑</a></div>
+</section>
+</div>
+<footer id="a-sources">
+ <section class="read">
+  <div class="chapter"><div class="num">05　/　CREDITS</div><h2 data-tr="creditH">出典と利用条件</h2></div>
+  <p>Eugenio Pellis, Andrea Masiero, Michele Betti, Grazia Tucci &amp; Pierre Grussenmeyer (2025).
+  <a href="https://doi.org/10.5281/zenodo.14626611" lang="en">Images&amp;PointClouds Cultural Heritage Dataset</a> · v1.0.0 · 4_CG · Zenodo · <a rel="license" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+  <p data-tr="creditP">修道院の資料では写真を回転、縮小、切り出し、圧縮し、カメラ姿勢の照合と座標変換を行いました。そこから形状、表面色、照明、図と比較画像を作りました。4_CGをもとにしたこれらの改変物にはCC BY 4.0を適用します。原著者の推奨を示すものではありません。Kickerの利用条件は第2タブに記載しています。</p>
+  <p><a href="https://doi.org/10.1016/j.dib.2025.111661" lang="en">A photogrammetric image-point dataset for the semantic segmentation of heritage buildings</a>. <cite>Data in Brief</cite> 60 (2025) 111661. <span data-tr="source">データ論文に写真からの点群生成と、レーザースキャンを使った位置合わせの説明があります。</span></p>
+  <p><span data-tr="compare">大回廊の寸法と円形浮彫の参考資料</span>　<a href="https://flore.unifi.it/retrieve/e398c380-96c2-179a-e053-3705fe0a4cff/Architettura%20Eremitica%20-%20Certosa.pdf#page=14" lang="it">Architettura eremitica · p. 14</a>　<a href="https://sport.comune.fi.it/system/files/2022-04/galluzzo2.pdf#page=6" lang="it">Comune di Firenze · p. 6</a></p>
+  <p>Blender 5.3 · Cycles　<a href="https://github.com/Mistral-Yu/llm-assisted-3d-reconstruction-in-blender">llm-assisted-3d-reconstruction</a> v0.3.8　<a href="notices.txt" data-tr="notice">ソフトウェアの権利表記</a></p>
+ </section>
+ <section id="a-research" class="read">
+  <div class="chapter"><div class="num">06　/　FIELD NOTES</div><h2 data-tr="journal">大回廊の細部を読む</h2></div>
+  <p class="lead" data-tr="aim">天使像の足元に球が一つ。壁と記録された場所には、庭へ続く道。回廊を歩く人の目線と庭からの眺めを行き来すると、同じに見えた装飾にも違いが見えてきます。</p><p data-tr="caveat">観察の基準は4_CGの撮影時点です。寸法は推定値で、資料の食い違いだけから建物の改変時期は判断できません。</p>
+  <div id="a-observations"></div>
+  <details id="a-counts">
+   <summary data-tr="countH">回廊に面する僧房はいくつ？　資料によって異なる数</summary>
+   <p data-tr="countP">観光案内のFeelFlorenceは大回廊に面する僧房を18とし、CioliとSodiniの実測調査報告は大回廊の僧房を21と記しています。撮影位置は主に二辺に集中し、一つの扉が一つの住戸に対応するかを全周で確かめられません。数えた範囲が異なる可能性もあり、3室の増築を示す差とは判断できません。</p>
+   <p lang="it"><a href="https://www.feelflorence.it/it/punti-di-interesse/certosa-del-galluzzo" rel="noreferrer">FeelFlorence · Certosa del Galluzzo</a>　<a href="https://flore.unifi.it/retrieve/e398c380-96c2-179a-e053-3705fe0a4cff/Architettura%20Eremitica%20-%20Certosa.pdf#page=14" rel="noreferrer">Cioli &amp; Sodini · p. 404</a></p>
+  </details>
+  <a href="#top" class="toTop"><!--i155-->Back to viewer ↑</a>
+ </section>
+</footer>
+</div>
+
+<div id="kicker" role="tabpanel" aria-labelledby="tab-k" hidden inert>
  <section id="viewer" class="wrap" aria-label="Compare matching views" data-i-aria-label="14">
   <div class="workspace">
    <div class="heading">
@@ -237,7 +437,6 @@
 
  </section>
  </div>
-</main>
 <footer id="sources"><div class="read">
  <div class="chapter"><div class="num">05　/　CREDITS</div><h2><!--i143-->Credits and terms</h2></div>
  <p><!--i144-->Source data 　<a href="https://www.eth3d.net/datasets">ETH3D Stereo Benchmark · Kicker</a>　<a href="https://www.eth3d.net/data/kicker_dslr_undistorted.7z"><!--i145-->Undistorted photos and cameras</a>　<a href="https://www.eth3d.net/data/kicker_scan_clean.7z"><!--i130-->Laser scans</a></p>
@@ -247,7 +446,7 @@
  <p><!--i150-->Built with Blender 5.3 and llm-assisted-3d-reconstruction v0.3.2 (initial build v0.2.4, revision v0.3.1)<br><!--i151-->Skill  <a href="https://github.com/Mistral-Yu/llm-assisted-3d-reconstruction-in-blender"><!--i152-->GitHub repository</a><br><!--i153-->3D viewer　<a href="https://threejs.org/">Three.js</a> r181 · <a href="https://meshoptimizer.org/">meshoptimizer</a> 0.25　<a href="notices.txt"><!--i154-->Library notices</a></p>
  <a href="#top" class="toTop"><!--i155-->Back to viewer ↑</a>
 </div></footer>
-
+</div></main>
 <dialog id="helpBox"><div class="dialoghead"><h2><!--i156-->How to use the viewer</h2><button class="square dismiss" aria-label="Close" data-i-aria-label="157"><svg><use href="#close"/></svg></button></div>
  <dl><dt><!--i158-->Compare two images</dt><dd><!--i159-->Pick a view and an image for each side. Drag the divider or focus the handle and use the arrow keys. Move it to the edge to isolate one image. The two arrows swap the sides.</dd>
  <dt><!--i160-->Blender passes</dt><dd><!--i161-->CG shows the finished Cycles render. Wireframe shows the rendered triangles after subdivision and beveling, with only the playing glass removed. The process section shows the coarser editing cage.</dd>
@@ -263,7 +462,23 @@
 </dialog>
 <dialog id="detail"><div class="dialoghead"><span id="figName"></span><button id="actual"><!--i171-->Actual size</button><button class="square dismiss" aria-label="Close" data-i-aria-label="157"><svg><use href="#close"/></svg></button></div><div id="printArea"><img id="figure" alt=""></div></dialog>
 <script>window.KICKER={"shot":["6502","6504","6503","6489","6487","6497","6505","6509","6506","6493","6491","6512","6516"],"free":["A","H","F","M","S","T","E","G","Q","R"],"stages":["6502","6504","6506","6509"],"titles":{"6502":"Handles and brown goal","6504":"White goal and room","6503":"Side rail and players","6489":"Score counters and field","6487":"Table and wall lighting","6497":"Legs and yellow door","6505":"Aisle and work desk","6509":"Sofa and equipment","6506":"Meeting area and flip chart","6493":"Globe and rear shelves","6491":"Round table and shelves","6512":"Paper and casters","6516":"Audio gear and cables","A":"Full table","H":"White team’s side","F":"Rod layout","M":"Midfield reflections","S":"Player details","T":"Wood inlays","E":"Angled legs and feet","G":"Room overview","Q":"Round table and shelves","R":"Lounge"},"test":["6491","6496","6505","6512","6517"]}</script>
-<script src="inventory.js?v=034"></script>
+
+<dialog id="a-helpBox"><div class="dialoghead"><h2><!--i156-->How to use the viewer</h2><button class="square dismiss" aria-label="Close" data-i-aria-label="157"><svg><use href="#close"/></svg></button></div>
+ <dl><dt><!--i158-->Compare two images</dt><dd><!--i159-->Pick a view and an image for each side. Drag the divider or focus the handle and use the arrow keys. Move it to the edge to isolate one image. The two arrows swap the sides.</dd>
+ <dt><!--i160-->Blender passes</dt><dd data-tr="pass">CGはCyclesの描画です。ワイヤーは加工後のメッシュの辺を示します。稜線や目地、影の位置に実際の辺があるかを見比べてください。</dd>
+ <dt><!--i162-->Albedo, metalness and roughness</dt><dd data-tr="pbr">アルベドは照明を外した推定表面色です。金属度と粗さは黒が0、白が1。いずれも写真から見積もった材質の入力値です。</dd>
+ <dt><!--i164-->Zoom and pan</dt><dd><!--i165-->Use + and −, double tap or pinch to zoom both images together. Drag to pan. Press the zoom value to reset the view and divider.</dd>
+ <dt><!--i17-->Free view</dt><dd data-tr="fly">比較中の位置から3Dを開くか、自由視点の8か所から選びます。ドラッグで向きを変え、WASDで移動、QとEで上下。画面のパッドでも移動できます。EVで露出を変えられます。初回にモデルを読み込みます。</dd>
+ <dt data-tr="skySettings">時刻と天気</dt><dd data-tr="skyHelp">時刻の入力やスライダーで、太陽と影、時計塔の針が動きます。天気は快晴、晴れ時々曇り、曇りから選べます。撮影日と正確な方位は未確認で、太陽の軌道は近似です。「写真の光に戻す」で、その視点に合わせた光と針に戻り、EVも0になります。</dd>
+ <dt><!--i50-->Map</dt><dd data-tr="plan">マーカーか写真番号を選んで、その位置に入ります。地図には1,102枚分のカメラ姿勢があります。写真を収録した視点には比較の印が付きます。</dd>
+ <dt><!--i26-->High quality</dt><dd data-tr="detail">高品質にすると植生の密度を上げ、近くの影を細かく計算します。撮影された面の裏にも移動できます。</dd>
+ <dt><!--i169-->Three.js in Photos</dt><dd><!--i170-->The comparison uses saved WebGL renders of the lightweight model. Free view renders live on your device, so edges and reflections can differ.</dd>
+ </dl>
+ <a href="#a-sources" id="a-creditLink"><!--i143-->Credits and terms</a>
+</dialog>
+
+<script src="inventory.js?v=50a2784fc6"></script>
 <script src="languages.js?v=52874df367"></script>
-<script src="viewer.js?v=ffeb61ca0f"></script>
+<script src="cg/content.js?v=97acb7b682"></script>
+<script src="viewer.js?v=ce50493822"></script>
 </body></html>
